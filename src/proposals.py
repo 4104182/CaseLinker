@@ -121,20 +121,21 @@ def list_pending() -> list[dict]:
 
 
 def decide(proposal_id: int, decision: str) -> bool:
+    if decision not in {"reject", "approve"}:
+        return False
     path = db_path()
     if not path:
         return False
     conn = _connect(path)
     try:
+        purge_expired(conn)
         if decision == "reject":
             cur = conn.execute("DELETE FROM proposals WHERE id = ?", (proposal_id,))
-        elif decision == "approve":
+        else:
             cur = conn.execute(
                 "UPDATE proposals SET status = 'approved' WHERE id = ? AND status = 'pending'",
                 (proposal_id,),
             )
-        else:
-            return False
         conn.commit()
         return cur.rowcount > 0
     finally:
