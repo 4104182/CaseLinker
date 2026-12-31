@@ -29,8 +29,9 @@ def default_workers(gigabytes: float = 1.0) -> int:
 
 
 def ingest_workers() -> int:
-    """``INGEST_WORKERS`` when it is set, else ``default_workers()``."""
-    return int(os.environ.get("INGEST_WORKERS") or 0) or default_workers()
+    """``INGEST_WORKERS`` when it is a positive integer, else ``default_workers()``."""
+    workers = int(os.environ.get("INGEST_WORKERS") or 0)
+    return workers if workers > 0 else default_workers()
 
 
 def _follow_parent() -> None:
