@@ -66,8 +66,8 @@ for edge_set, tiers in (("stated", {"stated"}), ("all", {"stated", "inferred", "
         "edge_set": edge_set, "rows": rows, "cols": cols, "edges": sorted(edges),
         "case_source": {c: source[c] for c in rows}, "platform_default_on_classes": classes,
         "platform_until": {p: (reg.get(p) or {}).get("until") for p in cols},
-    }, indent=0) + "\n")
+    }, indent=0, allow_nan=False) + "\n")
     log[f"{edge_set}:cases"] = len(rows)
     log[f"{edge_set}:platforms"] = len(cols)
     log[f"{edge_set}:edges"] = len(edges)
-print(json.dumps(dict(log), indent=1))
+print(json.dumps(dict(log), indent=1, allow_nan=False))

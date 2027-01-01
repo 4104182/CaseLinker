@@ -294,7 +294,7 @@ def build_and_analyze_merge(
     payload = save_merged_payload("all", flat, case_ids)
     manifest = graph_manifest(gdir)
 
-    raw_json = json.dumps({"flat_nodes": flat, "pool": "all", "manifest": manifest, "n_cases": len(case_ids)})
+    raw_json = json.dumps({"flat_nodes": flat, "pool": "all", "manifest": manifest, "n_cases": len(case_ids)}, allow_nan=False)
     raw_bytes = len(raw_json.encode("utf-8"))
     gz_bytes = len(gzip.compress(raw_json.encode("utf-8"), compresslevel=6))
 
@@ -420,7 +420,7 @@ def main() -> None:
         "merge": merge,
         "per_case": gen["per_case"],
     }
-    OUT_FILE.write_text(json.dumps(report, indent=2))
+    OUT_FILE.write_text(json.dumps(report, indent=2, allow_nan=False))
 
     print("\n======== SUMMARY ========")
     print(f"  n_graphs:           {n_generated} / {n_selected}")

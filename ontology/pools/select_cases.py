@@ -380,6 +380,7 @@ def write_excluded(cases: Dict[str, Dict[str, Any]], nf: NoiseFilter) -> int:
         json.dumps(
             {"n_total": len(cases), "n_excluded": len(excluded), "excluded": excluded},
             indent=2,
+            allow_nan=False,
         )
     )
     return len(excluded)
@@ -587,7 +588,7 @@ def main() -> None:
         "uncovered_tech_labels": sorted(uncovered)[:100],
         "selection": list(selected.values()),
     }
-    (ONTOLOGY / "selected_200_cases.json").write_text(json.dumps(out, indent=2))
+    (ONTOLOGY / "selected_200_cases.json").write_text(json.dumps(out, indent=2, allow_nan=False))
     ids = sorted(selected.keys())
     (ONTOLOGY / "pools" / "selected_200_ids.txt").write_text("\n".join(ids) + "\n")
     print(f"Wrote ontology/selected_200_cases.json")

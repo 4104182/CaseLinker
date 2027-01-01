@@ -419,7 +419,7 @@ def build(db_path: Path, log=print) -> dict:
         "cases": cases,
     }
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "case_harms.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    (OUT / "case_harms.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
     common = {
         "built": True,
         "paper_numbers": _paper_numbers(),
@@ -450,9 +450,9 @@ def build(db_path: Path, log=print) -> dict:
         "counts": _table(broad_counts, harms),
     }
     (OUT / "affordance_harm_strict.json").write_text(
-        json.dumps(strict_doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        json.dumps(strict_doc, indent=1, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
     (OUT / "affordance_harm_broad.json").write_text(
-        json.dumps(broad_doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        json.dumps(broad_doc, indent=1, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
     qualifying = [g for g in GENERATIONS if len(coded[g]) >= N_MIN]
     era_qualifying = [g for g in PUBLICATION_ERAS if len(era_coded[g]) >= N_MIN]
     recurrence = {
@@ -528,7 +528,7 @@ def build(db_path: Path, log=print) -> dict:
         },
     }
     (OUT / "recurrence_by_generation.json").write_text(
-        json.dumps(recurrence, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        json.dumps(recurrence, indent=1, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
 
     rng = random.Random(SAMPLE_SEED)
     picked = rng.sample(base, SAMPLE_N)
@@ -560,7 +560,7 @@ def build(db_path: Path, log=print) -> dict:
         "recurrence": recurrence,
         "sample": sample,
     }
-    log(json.dumps({k: v for k, v in summary.items() if k != "sample"}, indent=1))
+    log(json.dumps({k: v for k, v in summary.items() if k != "sample"}, indent=1, allow_nan=False))
     return summary
 
 

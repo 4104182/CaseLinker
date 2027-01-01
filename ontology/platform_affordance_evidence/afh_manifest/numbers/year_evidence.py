@@ -53,5 +53,5 @@ for cid, year, source_file in db.execute(
     "flagged_n": len(flags),
     "flagged_still_uncorrected_n": sum(1 for f in flags if f["corrected_year"] is None),
     "afh_inputs": AI.inputs_label(OUT),
-}, indent=1, sort_keys=True) + "\n")
-print(json.dumps({"corrected": len(fixes), "flagged": len(flags)}))
+}, indent=1, sort_keys=True, allow_nan=False) + "\n")
+print(json.dumps({"corrected": len(fixes), "flagged": len(flags)}, allow_nan=False))

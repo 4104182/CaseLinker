@@ -65,8 +65,8 @@ def write(name, base):
              platform_until={p: m["platform_until"][p] for p in cols},
              boilerplate_rule=CFG["version"], removed_edges=len(dropped),
              removed=sorted(dropped), afh_inputs=AI.inputs_label(OUT.parent))
-    (OUT / f"matrix_{name}.json").write_text(json.dumps(m, indent=0) + "\n")
+    (OUT / f"matrix_{name}.json").write_text(json.dumps(m, indent=0, allow_nan=False) + "\n")
     return {"edges": len(edges), "removed_edges": len(dropped), "cases_touched": len({d[0] for d in dropped})}
 
 
-print(json.dumps({"stated_clean": write("stated_clean", "stated"), "all_clean": write("all_clean", "all")}, indent=1))
+print(json.dumps({"stated_clean": write("stated_clean", "stated"), "all_clean": write("all_clean", "all")}, indent=1, allow_nan=False))

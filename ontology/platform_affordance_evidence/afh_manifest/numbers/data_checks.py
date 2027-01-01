@@ -98,5 +98,5 @@ for s in ("stated", "all"):
                 "degree_distribution": dict(sorted(collections.Counter(deg.values()).items()))}
 out["3_bicm_power"] = power
 out["afh_inputs"] = AI.inputs_label(OUT)
-(OUT / "data_checks.json").write_text(json.dumps(out, indent=1) + "\n")
-print(json.dumps({k: {kk: vv for kk, vv in v.items() if kk != "double_tag_case_ids"} for k, v in out.items()}, indent=1))
+(OUT / "data_checks.json").write_text(json.dumps(out, indent=1, allow_nan=False) + "\n")
+print(json.dumps({k: {kk: vv for kk, vv in v.items() if kk != "double_tag_case_ids"} for k, v in out.items()}, indent=1, allow_nan=False))

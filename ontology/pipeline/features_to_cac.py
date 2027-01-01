@@ -3337,7 +3337,7 @@ def _write_serialized(graph: Graph, path: Path, fmt: str) -> None:
     text = _in_stable_order(graph).serialize(format=fmt)
     if fmt == "json-ld":
         nodes = sorted(json.loads(text, parse_constant=_reject_json_constant), key=lambda node: node["@id"])
-        text = json.dumps(nodes, indent=2, sort_keys=True, ensure_ascii=False)
+        text = json.dumps(nodes, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False)
     path.write_text(text, encoding="utf-8")
 
 

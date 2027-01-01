@@ -61,7 +61,7 @@ V0, P0 = run({}); VS, PS = run(SOURCED); VA, PA = run(ALL)
 rows = []
 for k in sorted(V0):
     rows.append({"class": k[0], "test": k[1], "current": V0[k][0], "sourced_only": VS[k][0], "all_rule_breaks_unverified": VA[k][0],
-                 "cells_current": json.dumps(V0[k][1]), "cells_sourced_only": json.dumps(VS[k][1]), "cells_all": json.dumps(VA[k][1])})
+                 "cells_current": json.dumps(V0[k][1], allow_nan=False), "cells_sourced_only": json.dumps(VS[k][1], allow_nan=False), "cells_all": json.dumps(VA[k][1], allow_nan=False)})
 O = "ontology/platform_affordance_evidence/afh_manifest/numbers/primary_interaction"
 with open(f"{O}/primary_interaction_rerun_verdicts.csv", "w", newline="") as fh:
     w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)

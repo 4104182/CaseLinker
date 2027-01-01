@@ -253,7 +253,7 @@ def main():
     skipped_gen_ai_embed = output["summary"]["skipped_gen_ai_embed_cases"]
 
     with open(OUT, "w") as f:
-        json.dump(output, f, indent=2)
+        json.dump(output, f, indent=2, allow_nan=False)
 
     print(f"\nWrote {OUT}")
     print(f"\nSummary:")

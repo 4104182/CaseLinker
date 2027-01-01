@@ -176,5 +176,5 @@ def check_urls(timeout: int = 12) -> dict:
     with ThreadPoolExecutor(max_workers=12) as pool:
         codes = dict(zip(urls, pool.map(status, urls)))
     path = SOURCES / "url_check.json"
-    path.write_text(json.dumps({"checked_urls": len(codes), "status": codes}, indent=1, sort_keys=True) + "\n")
+    path.write_text(json.dumps({"checked_urls": len(codes), "status": codes}, indent=1, sort_keys=True, allow_nan=False) + "\n")
     return codes

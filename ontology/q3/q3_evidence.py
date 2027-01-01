@@ -86,7 +86,7 @@ class Q3EvidenceExtractor:
     def write_outputs(self, payload: Dict[str, Any]) -> None:
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
         (OUTPUT_DIR / "q3_evidence.json").write_text(
-            json.dumps(payload, indent=2), encoding="utf-8"
+            json.dumps(payload, indent=2, allow_nan=False), encoding="utf-8"
         )
         self._write_intervention_table_md(payload)
         print("Wrote q3_evidence.json", flush=True)

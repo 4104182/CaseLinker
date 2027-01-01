@@ -123,7 +123,7 @@ if __name__ == "__main__":
     res["stated_only"] = sorted(list(p) for p in st - al)
     res["all_only"] = sorted(list(p) for p in al - st)
     res["afh_inputs"] = AI.inputs_label(OUT.parent)
-    (OUT / "bicm_results.json").write_text(json.dumps(res, indent=1) + "\n")
+    (OUT / "bicm_results.json").write_text(json.dumps(res, indent=1, allow_nan=False) + "\n")
     for s in ("stated", "all"):
         r = res[s]
         print(s, {k: r[k] for k in ("cases", "platforms", "edges", "pairs_tested", "pairs_with_cooccurrence", "fit_degree_error", "package_crosscheck")},

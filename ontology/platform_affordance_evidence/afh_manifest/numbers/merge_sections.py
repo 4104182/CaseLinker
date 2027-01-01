@@ -55,5 +55,5 @@ d["12_data_checks"] = {
         "breakdown": "see 1_cover.NFeatures_breakdown (generated from run/feature_count.py)",
     },
 }
-(OUT / "numbers.json").write_text(json.dumps(d, indent=1, default=str) + "\n")
+(OUT / "numbers.json").write_text(json.dumps(d, indent=1, default=str, allow_nan=False) + "\n")
 print("merged", [k for k in d if k[:2] in ("10", "11", "12")])

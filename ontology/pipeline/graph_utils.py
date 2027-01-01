@@ -454,7 +454,7 @@ def flat_nodes_to_turtle(flat_nodes: List[Dict[str, Any]]) -> Tuple[str, int, in
         return "", 0, 0
 
     g = Graph()
-    g.parse(data=json.dumps({"@graph": cleaned}), format="json-ld")
+    g.parse(data=json.dumps({"@graph": cleaned}, allow_nan=False), format="json-ld")
     CaseToCAC._bind_namespaces(g)
 
     turtle = g.serialize(format="turtle")

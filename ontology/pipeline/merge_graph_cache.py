@@ -260,10 +260,10 @@ def save_merged_payload(pool: str, flat: List[Dict[str, Any]], case_ids: List[st
     if not path:
         raise ValueError(f"unknown pool: {pool}")
     if path.suffix == ".gz":
-        data = json.dumps(payload).encode()
+        data = json.dumps(payload, allow_nan=False).encode()
         path.write_bytes(gzip.compress(data, compresslevel=6))
     else:
-        path.write_text(json.dumps(payload), encoding="utf-8")
+        path.write_text(json.dumps(payload, allow_nan=False), encoding="utf-8")
     return payload
 
 
