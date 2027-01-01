@@ -84,8 +84,8 @@ def _ocr(page, dpi: int = 300) -> Tuple[str, Optional[float]]:
     with tempfile.TemporaryDirectory() as tmp:
         img = Path(tmp) / "p.png"
         page.get_pixmap(dpi=dpi).save(str(img))
-        text = subprocess.run(["tesseract", str(img), "stdout", "--psm", "6"], capture_output=True, text=True, check=True).stdout
-        tsv = subprocess.run(["tesseract", str(img), "stdout", "--psm", "6", "tsv"], capture_output=True, text=True, check=True).stdout
+        text = subprocess.run(["tesseract", str(img), "stdout", "--psm", "6"], capture_output=True, text=True, check=True, timeout=60).stdout
+        tsv = subprocess.run(["tesseract", str(img), "stdout", "--psm", "6", "tsv"], capture_output=True, text=True, check=True, timeout=60).stdout
     confs = [float(r.split("\t")[10]) for r in tsv.splitlines()[1:] if len(r.split("\t")) > 11 and r.split("\t")[11].strip()
              and float(r.split("\t")[10]) >= 0]
     return text, (round(sum(confs) / len(confs), 1) if confs else None)

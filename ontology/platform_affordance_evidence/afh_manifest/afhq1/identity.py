@@ -50,7 +50,7 @@ _ID = re.compile(r"^(?P<org>.+?)_(?P<year>\d{4})_(?P<num>\d+)$")
 
 def git_json(commit: str, path: str) -> dict:
     out = subprocess.run(["git", "-C", str(REPO), "show", f"{commit}:{path}"],
-                         check=True, capture_output=True)
+                         check=True, capture_output=True, timeout=15)
     return json.loads(out.stdout)
 
 

@@ -8,9 +8,8 @@ sys.path.insert(0, str(HERE.parent))
 import afh_inputs as AI  # noqa: E402
 OUT = AI.out_dir() / "cooc"
 OUT.mkdir(parents=True, exist_ok=True)
-src = (HERE / "bicm_run.py").read_text().split("res = {s: run(s)")[0]
-ns = {"__file__": str(HERE / "bicm_run.py")}
-exec(src, ns)
+sys.path.insert(0, str(HERE))
+import bicm_run  # noqa: E402
 WATCH = [["Facebook", "Facebook Messenger"], ["Instagram", "TikTok"], ["Discord", "TikTok"], ["Discord", "Twitter / X"],
          ["TikTok", "Twitter / X"], ["Discord", "Fortnite"]]
 out = {}
@@ -18,7 +17,7 @@ M = {k: json.loads((OUT / f"matrix_{k}.json").read_text()) for k in ("stated_cle
 for s, what in (("stated", "stated tier, rows closed at `until`"), ("all", "all tiers"),
                 ("stated_clean", f"stated tier without the {M['stated_clean']['removed_edges']} boilerplate-only edges ({M['stated_clean']['boilerplate_rule']})"),
                 ("all_clean", f"all tiers without the {M['all_clean']['removed_edges']} boilerplate-only edges ({M['all_clean']['boilerplate_rule']})")):
-    r = ns["run"](s)
+    r = bicm_run.run(s)
     out[s] = {"what": what, "cases": r["cases"], "platforms": r["platforms"], "edges": r["edges"],
               "pairs_tested": r["pairs_tested"], "pairs_with_cooccurrence": r["pairs_with_cooccurrence"],
               "fit_degree_error": r["fit_degree_error"], "package_crosscheck": r["package_crosscheck"],

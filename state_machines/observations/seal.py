@@ -76,7 +76,7 @@ def load_config(path: Path) -> dict:
 
 def code_version(repo: Optional[Path] = None) -> str:
     root = repo or Path(__file__).resolve().parents[2]
-    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True, timeout=15).strip()
 
 
 def seal(corpus_ids: Sequence[str], *, exclusion_ids: Sequence[str], seed: int,
