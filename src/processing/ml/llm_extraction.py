@@ -115,7 +115,7 @@ def llm_config() -> Dict[str, Any]:
 
 
 def _post(url: str, payload: Dict, headers: Dict[str, str], timeout: int) -> Dict:
-    req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers=headers, method="POST")
+    req = urllib.request.Request(url, data=json.dumps(payload, allow_nan=False).encode(), headers=headers, method="POST")
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return json.loads(resp.read().decode(), parse_constant=_reject_json_constant)
 
@@ -164,7 +164,7 @@ class LLMCache:
             "INSERT OR IGNORE INTO llm_cache (cache_key, provider, model, model_digest, prompt_id, prompt_sha256,"
             " params_json, input_sha256, response_json, latency_ms) VALUES (?,?,?,?,?,?,?,?,?,?)",
             (key, cfg["provider"], cfg["model"], digest, PROMPT_ID, PROMPT_SHA,
-             json.dumps(PARAMS, sort_keys=True), input_sha, response, latency_ms),
+             json.dumps(PARAMS, sort_keys=True, allow_nan=False), input_sha, response, latency_ms),
         )
         self.conn.commit()
 
@@ -175,6 +175,7 @@ def cache_key(cfg: Dict, digest: str, prompt: str) -> Tuple[str, str]:
         {"provider": cfg["provider"], "model": cfg["model"], "digest": digest, "prompt_id": PROMPT_ID,
          "prompt_sha": PROMPT_SHA, "params": PARAMS, "input": input_sha},
         sort_keys=True,
+        allow_nan=False,
     )
     return hashlib.sha256(material.encode()).hexdigest(), input_sha
 

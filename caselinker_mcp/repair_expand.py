@@ -123,15 +123,15 @@ def _moved_value(column: str, before: Optional[str], after: Optional[str]) -> Di
     except ValueError:
         return {"before": cut(before), "after": cut(after)}
     if isinstance(old, list) and isinstance(new, list):
-        key = lambda x: json.dumps(x, sort_keys=True, default=str)
+        key = lambda x: json.dumps(x, sort_keys=True, default=str, allow_nan=False)
         was, now = {key(x): x for x in old}, {key(x): x for x in new}
         return {"removed": [was[k] for k in was if k not in now][:_MAX_ITEMS],
                 "added": [now[k] for k in now if k not in was][:_MAX_ITEMS],
                 "count": [len(old), len(new)]}
     if isinstance(old, dict) and isinstance(new, dict):
         keys = sorted(k for k in old.keys() | new.keys() if old.get(k) != new.get(k))
-        return {"keys": {k: {"before": cut(json.dumps(old.get(k), default=str)),
-                             "after": cut(json.dumps(new.get(k), default=str))} for k in keys[:_MAX_ITEMS]}}
+        return {"keys": {k: {"before": cut(json.dumps(old.get(k), default=str, allow_nan=False)),
+                             "after": cut(json.dumps(new.get(k), default=str, allow_nan=False))} for k in keys[:_MAX_ITEMS]}}
     return {"before": cut(before), "after": cut(after)}
 
 _pipeline_module = None
@@ -219,7 +219,7 @@ def _core_fields(amod: Any) -> List[str]:
 
 
 def _digest(value: Any) -> str:
-    return json.dumps(value, sort_keys=True, ensure_ascii=False, default=str)
+    return json.dumps(value, sort_keys=True, ensure_ascii=False, default=str, allow_nan=False)
 
 
 def _batch_year(raw: Dict) -> Optional[int]:
@@ -235,7 +235,7 @@ def _run_child(payload: Dict[str, Any], timeout: float) -> Dict[str, Any]:
     env["PYTHONHASHSEED"] = "0"  # set-ordered lists come out in the same order on both sides of a comparison
     try:
         proc = subprocess.run(
-            [sys.executable, "-m", "caselinker_mcp.proposal_runner"], input=json.dumps(payload),
+            [sys.executable, "-m", "caselinker_mcp.proposal_runner"], input=json.dumps(payload, allow_nan=False),
             capture_output=True, text=True, cwd=_REPO_ROOT, env=env, timeout=timeout,
         )
     except subprocess.TimeoutExpired:
@@ -1049,7 +1049,7 @@ def scaffold_extension(name: str, field: str, value_type: str = "", role: str = 
     folder = EXTENSIONS_DIR / name
     if folder.exists():
         return {**done, "error": f"extensions/{name} already exists"}
-    fields = "{}" if field in core else json.dumps({field: value_type})
+    fields = "{}" if field in core else json.dumps({field: value_type}, allow_nan=False)
     files = {
         "extension.py": _EXTENSION_TEMPLATE.format(name=name, field=field, kind=doc_kind, fields=fields, role=role),
         "test_extension.py": _TEST_TEMPLATE.format(name=name),

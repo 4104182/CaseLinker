@@ -1100,7 +1100,7 @@ def fetch_case_records(
     if not dry_run:
         out_dir.mkdir(parents=True, exist_ok=True)
         manifest_path = manifest_path_for(spec, out_dir)
-        manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        manifest_path.write_text(json.dumps(manifest, indent=2, allow_nan=False), encoding="utf-8")
         print(f"  manifest:  {manifest_path.name}")
     print(
         f"  done: {len(result.downloaded)} downloaded, "

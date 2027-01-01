@@ -511,7 +511,7 @@ def write_provenance_sidecar(pdf_path: str | Path, rows: Sequence[Mapping[str, A
         "parser_version": SCRAPE_PARSER_VERSION,
         "documents": list(rows),
     }
-    sidecar.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    sidecar.write_text(json.dumps(payload, indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
     return sidecar
 
 
@@ -1003,7 +1003,7 @@ def insert_extraction_run(
             ner_backend,
             semantic_model,
             victim_age_gate_version,
-            json.dumps(list(source_files)),
+            json.dumps(list(source_files), allow_nan=False),
             *pin_values,
         ),
     )

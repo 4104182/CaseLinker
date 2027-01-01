@@ -33,10 +33,10 @@ def main(argv=None) -> int:
     if args.write:
         groups = [list(group) for group in gold_groups(records)]
         GOLD_PATH.write_text(
-            json.dumps({"extractor": "office-prefixed-docket-v1", "groups": groups}, indent=2) + "\n",
+            json.dumps({"extractor": "office-prefixed-docket-v1", "groups": groups}, indent=2, allow_nan=False) + "\n",
             encoding="utf-8",
         )
-        PARAMETERS_PATH.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        PARAMETERS_PATH.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     summary = {
         "cases": len(records),
         "gold_groups": report["gold_groups"],
@@ -52,7 +52,7 @@ def main(argv=None) -> int:
         "precision": report["precision"],
         "recall_scope": report["recall_scope"],
     }
-    print(json.dumps(summary, indent=2))
+    print(json.dumps(summary, indent=2, allow_nan=False))
     return 0
 
 

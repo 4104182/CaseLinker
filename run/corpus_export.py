@@ -159,7 +159,7 @@ def _generate(storage: Any) -> Iterator[bytes]:
                     yield b","
                 first_row = False
                 payload = {key: _jsonable(val) for key, val in row.items()}
-                yield json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+                yield json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
             yield b"]"
         yield b"}"
     finally:

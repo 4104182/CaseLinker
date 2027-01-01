@@ -1297,7 +1297,7 @@ async def export_case_graph_ttl(
             jsonld_path = out_dir / f"{cid}.jsonld"
             ttl_path = out_dir / f"{cid}.ttl"
             jsonld_path.write_text(
-                json.dumps(jsonld, indent=2, ensure_ascii=False),
+                json.dumps(jsonld, indent=2, ensure_ascii=False, allow_nan=False),
                 encoding="utf-8",
             )
             ttl_path.write_text(turtle, encoding="utf-8")

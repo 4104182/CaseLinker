@@ -340,7 +340,7 @@ def _signature(subject: str, source_digest: str, graph_digest: str, caselinker_v
         graph_digest,
         caselinker_version,
         python,
-        json.dumps(models, sort_keys=True, separators=(",", ":")),
+        json.dumps(models, sort_keys=True, separators=(",", ":"), allow_nan=False),
         signer or "",
     ])
     return sha256_text(material)

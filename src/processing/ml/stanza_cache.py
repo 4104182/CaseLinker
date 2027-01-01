@@ -57,7 +57,7 @@ class StanzaCache:
             self._conn = None
 
     def _key(self, text: str) -> str:
-        return hashlib.sha256(json.dumps([self._model, text]).encode()).hexdigest()
+        return hashlib.sha256(json.dumps([self._model, text], allow_nan=False).encode()).hexdigest()
 
     def get(self, texts: Sequence[str]) -> Dict[str, List[Any]]:
         """The saved entities of each text that has a row."""
@@ -85,7 +85,7 @@ class StanzaCache:
         if self._conn is None:
             return
         rows = [
-            (self._key(text), json.dumps([[e.type, e.start_char, e.end_char] for e in entities]))
+            (self._key(text), json.dumps([[e.type, e.start_char, e.end_char] for e in entities], allow_nan=False))
             for text, entities in found.items()
         ]
         try:

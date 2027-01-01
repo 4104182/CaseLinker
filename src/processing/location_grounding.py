@@ -1272,7 +1272,7 @@ def main() -> int:
             ][:40],
         }
         (OUT_DIR / "location_grounding.json").write_text(
-            json.dumps(payload, indent=2), encoding="utf-8"
+            json.dumps(payload, indent=2, allow_nan=False), encoding="utf-8"
         )
         g = status_counts.get("grounded", 0)
         a = status_counts.get("ambiguous", 0)

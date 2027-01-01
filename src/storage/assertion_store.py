@@ -29,7 +29,7 @@ def _ph(dialect: str) -> str:
 
 
 def _dumps(value: Any) -> str:
-    return json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, default=str, allow_nan=False)
 
 
 def apply_assertion_schema(cursor: Any, dialect: str = "sqlite") -> None:

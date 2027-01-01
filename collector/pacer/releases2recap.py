@@ -80,7 +80,7 @@ def load_state(out: Path) -> Dict[str, Any]:
 
 def save_state(out: Path, state: Dict[str, Any]) -> None:
     draft = out / (STATE + ".part")
-    draft.write_text(json.dumps(state, indent=1), encoding="utf-8")
+    draft.write_text(json.dumps(state, indent=1, allow_nan=False), encoding="utf-8")
     draft.replace(out / STATE)
 
 

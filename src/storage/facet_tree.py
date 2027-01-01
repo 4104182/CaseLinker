@@ -211,7 +211,7 @@ def _scalar_to_str(val: Any) -> Optional[str]:
             if v is not None and str(v).strip():
                 return str(v).strip()
         try:
-            return json.dumps(val, sort_keys=True, default=str)[:160]
+            return json.dumps(val, sort_keys=True, default=str, allow_nan=False)[:160]
         except TypeError:
             s = str(val).strip()
             return s if s else None

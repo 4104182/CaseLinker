@@ -479,8 +479,8 @@ def main() -> None:
     novel_path = args.out_dir / f"{args.slug}_resolved_novel.json"
     summary_path = args.out_dir / f"{args.slug}_harvest_summary.json"
 
-    resolved_path.write_text(json.dumps(kept, indent=2), encoding="utf-8")
-    novel_path.write_text(json.dumps(novel, indent=2), encoding="utf-8")
+    resolved_path.write_text(json.dumps(kept, indent=2, allow_nan=False), encoding="utf-8")
+    novel_path.write_text(json.dumps(novel, indent=2, allow_nan=False), encoding="utf-8")
     urls_path.write_text("\n".join(r["source_url"] for r in kept) + "\n", encoding="utf-8")
 
     years = Counter((r.get("pub_date") or "unknown")[:4] for r in kept)
@@ -507,10 +507,10 @@ def main() -> None:
         "novel_json": str(novel_path),
         "url_file": str(urls_path),
     }
-    summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    summary_path.write_text(json.dumps(summary, indent=2, allow_nan=False), encoding="utf-8")
 
     print("\n======== DOJ harvest ========")
-    print(json.dumps(summary, indent=2))
+    print(json.dumps(summary, indent=2, allow_nan=False))
     print(f"Wrote {resolved_path}")
     print(f"Wrote {novel_path}")
     print(f"Wrote {urls_path}")

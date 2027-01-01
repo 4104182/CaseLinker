@@ -112,7 +112,7 @@ def main(argv=None) -> int:
             return 1
         if args.out:
             Path(args.out).write_text(
-                json.dumps(cases, ensure_ascii=False),
+                json.dumps(cases, ensure_ascii=False, allow_nan=False),
                 encoding="utf-8",
             )
         print(len(cases))
@@ -190,7 +190,7 @@ def _analyze(args) -> int:
     except AnalyzeFailure as exc:
         print(str(exc), file=sys.stderr)
         return 1
-    json.dump(payload, sys.stdout, default=str)
+    json.dump(payload, sys.stdout, default=str, allow_nan=False)
     sys.stdout.write("\n")
     return 0
 
@@ -294,7 +294,7 @@ def _review(args) -> int:
     case, turtle = export_case(verdict.case_record, verdict.graph_ttl, attestation.subject)
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "cases.json").write_text(json.dumps([case]), encoding="utf-8")
+    (out / "cases.json").write_text(json.dumps([case], allow_nan=False), encoding="utf-8")
     (out / f"{case['id']}.ttl").write_text(turtle, encoding="utf-8")
     shown = summary_of(verdict)
     print(shown["domain"], shown["agency"], shown["node_count"])

@@ -154,7 +154,7 @@ def set_cached(key: str, value: Any, ttl: int = 3600) -> bool:
             import orjson
             serialized = orjson.dumps(value).decode('utf-8')
         except ImportError:
-            serialized = json.dumps(value)
+            serialized = json.dumps(value, allow_nan=False)
         redis_client.setex(key, ttl, serialized)
         return True
     except redis.ConnectionError as e:
