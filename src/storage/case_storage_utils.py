@@ -15,6 +15,12 @@ import json
 from typing import Any, Dict, List
 
 
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
+
 class CaseIdCollision(RuntimeError):
     """Two different source files tried to store the same case id.
 
@@ -158,8 +164,8 @@ def hydrate_case_text_from_raw_data(case_dict: Dict[str, Any]) -> None:
     rd = case_dict.get("raw_data")
     if isinstance(rd, str):
         try:
-            rd = json.loads(rd)
-        except (json.JSONDecodeError, TypeError):
+            rd = json.loads(rd, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, TypeError, ValueError):
             rd = None
     if isinstance(rd, dict):
         ct = rd.get("case_text") or ""

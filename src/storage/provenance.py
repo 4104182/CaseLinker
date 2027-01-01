@@ -22,6 +22,12 @@ from pathlib import Path
 from typing import Any, Final, Iterable, Mapping, Optional, Sequence
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 DOCUMENT_ID_PATTERN: Final = re.compile(r"^doc_[a-z0-9][a-z0-9._-]{2,127}$")
 VERSION_ID_PATTERN: Final = re.compile(r"^docv_[a-z0-9][a-z0-9._-]{2,127}$")
 SOURCE_ID_PATTERN: Final = re.compile(r"^[a-z0-9][a-z0-9._-]{1,127}$")
@@ -510,7 +516,7 @@ def write_provenance_sidecar(pdf_path: str | Path, rows: Sequence[Mapping[str, A
 
 
 def load_provenance_sidecar(path: str | Path) -> list[dict[str, Any]]:
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    data = json.loads(Path(path).read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     if not isinstance(data, dict):
         raise ValueError("provenance sidecar must be a JSON object")
     documents = data.get("documents")

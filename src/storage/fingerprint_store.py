@@ -18,6 +18,12 @@ from caselinker.processing.case_fingerprint import (
 )
 
 
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
+
 def _ph(dialect: str) -> str:
     return "?" if dialect == "sqlite" else "%s"
 
@@ -46,8 +52,8 @@ def source_file_from_raw(raw: Any) -> str:
     if not raw:
         return ""
     try:
-        data = json.loads(raw)
-    except (json.JSONDecodeError, TypeError):
+        data = json.loads(raw, parse_constant=_reject_json_constant)
+    except (json.JSONDecodeError, TypeError, ValueError):
         return ""
     if not isinstance(data, dict):
         return ""
@@ -64,8 +70,8 @@ def case_text_from_case(case: Dict[str, Any]) -> str:
         return raw_text if isinstance(raw_text, str) else ""
     if isinstance(raw, str) and raw:
         try:
-            data = json.loads(raw)
-        except (json.JSONDecodeError, TypeError):
+            data = json.loads(raw, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, TypeError, ValueError):
             return ""
         if isinstance(data, dict) and isinstance(data.get("case_text"), str):
             return data["case_text"]
@@ -136,8 +142,8 @@ def backfill_fingerprints(cursor: Any, dialect: str = "sqlite") -> Dict[str, Any
         text = ""
         if raw:
             try:
-                data = json.loads(raw) if not isinstance(raw, dict) else raw
-            except (json.JSONDecodeError, TypeError):
+                data = json.loads(raw, parse_constant=_reject_json_constant) if not isinstance(raw, dict) else raw
+            except (json.JSONDecodeError, TypeError, ValueError):
                 data = {}
             if isinstance(data, dict):
                 text = data.get("case_text") or ""

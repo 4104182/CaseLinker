@@ -25,6 +25,12 @@ from urllib.parse import urlsplit
 from caselinker.graph_canonical import sha256_text, signing_canonical
 from caselinker.processing.case_fingerprint import fingerprint_case_text
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 # Hosts already used as collector sources. Not a blanket .gov.
 ALLOWLIST = (
     "justice.gov",
@@ -164,8 +170,8 @@ def _case_text(case: dict) -> str:
     raw = case.get("raw_data")
     if isinstance(raw, str):
         try:
-            raw = json.loads(raw)
-        except json.JSONDecodeError:
+            raw = json.loads(raw, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, ValueError):
             raw = None
     if isinstance(raw, dict):
         for key in ("case_text", "extracted_text"):
@@ -390,14 +396,14 @@ def summary_of(verdict: Verdict) -> dict:
     topics = case.get("case_topics") or case.get("tags") or []
     if isinstance(topics, str):
         try:
-            topics = json.loads(topics)
-        except json.JSONDecodeError:
+            topics = json.loads(topics, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, ValueError):
             topics = [topics]
     agencies = case.get("agencies_involved") or []
     if isinstance(agencies, str):
         try:
-            agencies = json.loads(agencies)
-        except json.JSONDecodeError:
+            agencies = json.loads(agencies, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, ValueError):
             agencies = [agencies]
     nodes = 0
     if verdict.graph_ttl:
