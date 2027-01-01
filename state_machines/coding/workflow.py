@@ -36,6 +36,11 @@ from typing import Dict, List, Optional, Tuple
 from state_machines.evidence import evidence as E
 from state_machines.evidence import vocab as V
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 PILOT_CASES = ("doj_ceos_2025_026", "ncis_2023_001", "svicac_2022_009", "texas_ag_2019_013", "anchorage_pd_2022_006")
 # cases collected by crime type sit in their own folders
 ANCHOR_DIRS = {"doj_ceos_2025_026": "ENTICEMENT", "doj_ceos_2026_001": "PRODUCTION", "anchorage_pd_2022_007": "SEXTORTION",
@@ -141,7 +146,7 @@ def extract(case_id: str, text_root: Optional[Path] = None) -> dict:
     import pymupdf
 
     folder = E.text_root(text_root) / case_id
-    old = json.loads((folder / "sources.json").read_text(encoding="utf-8"))["documents"] if (folder / "sources.json").is_file() else []
+    old = json.loads((folder / "sources.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)["documents"] if (folder / "sources.json").is_file() else []
     known = {d["sha256"]: d for d in old}
     used = Counter(re.sub(r"_\d+$", "", d["doc_id"]) for d in old)
     docs, files, seen = [], {}, set()
@@ -206,7 +211,7 @@ def extract(case_id: str, text_root: Optional[Path] = None) -> dict:
 def local_file(case_id: str, doc_id: str, text_root: Optional[Path] = None) -> Optional[Path]:
     """The PDF a document was read from, on this machine."""
     path = E.text_root(text_root) / case_id / "files.json"
-    name = json.loads(path.read_text(encoding="utf-8")).get(doc_id) if path.is_file() else None
+    name = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant).get(doc_id) if path.is_file() else None
     return source_root() / name if name else None
 
 
@@ -243,7 +248,7 @@ def compile_draft(draft: dict, text_root: Optional[Path] = None) -> Tuple[dict, 
 
 def deny_list(case_id: str, text_root: Optional[Path] = None) -> List[str]:
     path = E.text_root(text_root) / case_id / "deny.json"
-    return json.loads(path.read_text()) if path.is_file() else []
+    return json.loads(path.read_text(), parse_constant=_reject_json_constant) if path.is_file() else []
 
 
 _CAPTION = re.compile(r"(?:UNITED STATES OF AMERICA|United States of America|UNITED STATES|United States|USA|U\.S\.|CRIMINAL CASE)"
@@ -754,10 +759,10 @@ def case_defendants(case_id: str, text_root: Optional[Path] = None) -> dict:
     """
     root = E.text_root(text_root) / case_id
     listed = root / "sources.json"
-    meta = json.loads(listed.read_text(encoding="utf-8")) if listed.is_file() else {}
+    meta = json.loads(listed.read_text(encoding="utf-8"), parse_constant=_reject_json_constant) if listed.is_file() else {}
     key_path = root / "case_key.json"
     if key_path.is_file():
-        meta = {**meta, **json.loads(key_path.read_text(encoding="utf-8"))}
+        meta = {**meta, **json.loads(key_path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)}
     if listed.is_file():
         documents = meta.get("documents") or []
     else:
@@ -1587,7 +1592,7 @@ def build_deny(case_id: str, text_root: Optional[Path] = None) -> List[str]:
 def check(draft_path: Path, text_root: Optional[Path] = None) -> int:
     from state_machines.evidence.validate import validate
 
-    draft = json.loads(draft_path.read_text())
+    draft = json.loads(draft_path.read_text(), parse_constant=_reject_json_constant)
     bundle, _, problems = compile_draft(draft, text_root)
     for msg in problems:
         print("QUOTE", msg)
@@ -1725,7 +1730,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.cmd == "check":
         return check(args.draft)
     if args.cmd == "compile":
-        bundle, quotes, problems = compile_draft(json.loads(args.draft.read_text()))
+        bundle, quotes, problems = compile_draft(json.loads(args.draft.read_text(), parse_constant=_reject_json_constant))
         if problems:
             print("\n".join(problems))
             return 1
@@ -1733,7 +1738,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(args.out)
         return 0
     if args.cmd == "agree":
-        a, b = json.loads(args.a.read_text()), json.loads(args.b.read_text())
+        a, b = json.loads(args.a.read_text(), parse_constant=_reject_json_constant), json.loads(args.b.read_text(), parse_constant=_reject_json_constant)
         print(json.dumps(agreement(a, b), indent=1))
         return 0
     return 2

@@ -43,6 +43,11 @@ from case_uco.graph import canonical_hex_binary
 
 from state_machines.evidence import vocab as V
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 BASE = "https://w3id.org/caselinker/resource/pacer/"
 PLATFORM_BASE = "https://w3id.org/caselinker/resource/platform/"
 CONTEXT = {
@@ -469,6 +474,6 @@ def capability_graph(registry_data: dict) -> CASEGraph:
 
 def serialize(graph: CASEGraph) -> str:
     """Deterministic JSON-LD: nodes sorted by @id, keys sorted."""
-    doc = json.loads(graph.serialize())
+    doc = json.loads(graph.serialize(), parse_constant=_reject_json_constant)
     doc["@graph"] = sorted(doc["@graph"], key=lambda n: n["@id"])
     return json.dumps(doc, indent=1, sort_keys=True, ensure_ascii=False) + "\n"

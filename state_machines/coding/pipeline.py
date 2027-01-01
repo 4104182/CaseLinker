@@ -33,6 +33,11 @@ from state_machines.coding import coder as C
 from state_machines.coding.resolve import resolve
 from state_machines.coding.workflow import agreement
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 OUT = E.REPO_ROOT / "local" / "auto"
 BENCH = E.REPO_ROOT / "state_machines" / "benchmark" / "data"
 DATA = E.REPO_ROOT / "state_machines" / "data"
@@ -42,7 +47,7 @@ def _deny(text_root: Path, case_id: str) -> List[str]:
     """The case's deny list (names from its captions), built from the page text when it is not there yet."""
     p = text_root / case_id / "deny.json"
     if p.is_file():
-        return json.loads(p.read_text(encoding="utf-8"))
+        return json.loads(p.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     from state_machines.coding.workflow import build_deny
     return build_deny(case_id, text_root) if (text_root / case_id / "sources.json").is_file() and "benchmark" not in text_root.parts else []
 
@@ -52,8 +57,8 @@ def _same_documents(bundle_path: Path, text_root: Path, case_id: str) -> bool:
     sources = text_root / case_id / "sources.json"
     if not sources.is_file():
         return True
-    have = {d["sha256"] for d in json.loads(bundle_path.read_text(encoding="utf-8"))["documents"]}
-    return have == {d["sha256"] for d in json.loads(sources.read_text(encoding="utf-8"))["documents"]}
+    have = {d["sha256"] for d in json.loads(bundle_path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)["documents"]}
+    return have == {d["sha256"] for d in json.loads(sources.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)["documents"]}
 
 
 def code(cases: List[str], text_root: Path, out: Path, selective: bool = False) -> dict:
@@ -116,7 +121,7 @@ def _pages(text_root: Optional[Path], case_id: str) -> Optional[List[str]]:
         return None
     from state_machines.evidence import evidence as pages
     out, docs = [], []
-    doc = json.loads(sources.read_text(encoding="utf-8"))
+    doc = json.loads(sources.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     for item in doc.get("documents", []):
         for page in item.get("pages", []):
             text = pages.read_page(case_id, item["doc_id"], page["pdf_page"], text_root)
@@ -151,7 +156,7 @@ def _counts_file(out: Path, coder: str, case_id: str) -> Optional[dict]:
     path = out / coder / f"{case_id}.counts.json"
     if not path.is_file():
         return None
-    return json.loads(path.read_text(encoding="utf-8"))
+    return json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
 
 
 def _unparsed(counts: Optional[dict]) -> int:
@@ -210,7 +215,7 @@ def resolve_cases(cases: List[str], out: Path, text_root: Optional[Path] = None,
         if not (pa.is_file() and pb.is_file()):
             summary[case_id] = {"failed": "a coder produced no bundle"}
             continue
-        a, b = (json.loads(p.read_text(encoding="utf-8")) for p in (pa, pb))
+        a, b = (json.loads(p.read_text(encoding="utf-8"), parse_constant=_reject_json_constant) for p in (pa, pb))
         left_counts, right_counts = _counts_file(out, "coder_A", case_id), _counts_file(out, "coder_B", case_id)
         # Propose-verify reads two empty codings and can still recover an act. The empty
         # record is only for the intersection policy, and only when every model page parsed.
@@ -280,10 +285,10 @@ def bench_observations(split: str, out: Path, note: str = "", write: bool = Fals
     total: Counter = Counter()
     cases = [p.parent.name for p in sorted(BENCH.glob("synth_*/gold.json")) if split_of(p.parent.name) == split]
     for case_id in cases:
-        gold = json.loads((BENCH / case_id / "gold.json").read_text(encoding="utf-8"))
+        gold = json.loads((BENCH / case_id / "gold.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         doc = O.observe(case_id, BENCH)
         coded_path = out / "resolved" / f"{case_id}.json"
-        coded = json.loads(coded_path.read_text(encoding="utf-8")) if coded_path.is_file() else None
+        coded = json.loads(coded_path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant) if coded_path.is_file() else None
         if coded:
             O.relate(doc, coded, BENCH)
         if O.check(doc, BENCH, coded):
@@ -358,8 +363,8 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if a.cmd == "preflight":
         from state_machines.coding.preflight import preflight
-        table = json.loads(a.fingerprints.read_text(encoding="utf-8")) if a.fingerprints else None
-        collected_fp = (json.loads(a.collected_fingerprints.read_text(encoding="utf-8"))
+        table = json.loads(a.fingerprints.read_text(encoding="utf-8"), parse_constant=_reject_json_constant) if a.fingerprints else None
+        collected_fp = (json.loads(a.collected_fingerprints.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
                         if a.collected_fingerprints else None)
         report = preflight(list(a.args), a.text_root, a.out, release_root=a.release_root,
                            fingerprint_table=table, collected_fingerprints=collected_fp)

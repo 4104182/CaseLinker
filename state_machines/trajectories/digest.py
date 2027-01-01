@@ -17,6 +17,11 @@ from state_machines.trajectories.claims import claims
 from state_machines.trajectories.derive import event_spans
 from state_machines.trajectories.use_notes import by_step, load as load_notes, validate
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 ADMISSIBLE = ("DIRECT", "INFERRED")
 _CLAIM = {
     "stated_platform_means": "a platform the act's coding records it as going through (platform_interactions, taken from coder A's coding of an act both coders agreed on; coder B's platform is not compared). It is not the observation layer's stated-means tie",
@@ -128,12 +133,12 @@ def _offered(cases: List[dict]) -> Dict:
 
 def release_digest(root: Path, registry: Registry, notes_path: Optional[Path] = None) -> dict:
     """Build the digest. Notes are checked and attached. The release files are only read."""
-    life = json.loads((root / "lifecycle.json").read_text(encoding="utf-8"))
+    life = json.loads((root / "lifecycle.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     cases = []
     for case in life["cases"]:
-        derived = json.loads((root / "derived" / f"{case['case_id']}.inferred.json").read_text(encoding="utf-8"))
+        derived = json.loads((root / "derived" / f"{case['case_id']}.inferred.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         obs_path = root / "observations" / f"{case['case_id']}.json"
-        observations = json.loads(obs_path.read_text(encoding="utf-8")) if obs_path.is_file() else {"observations": []}
+        observations = json.loads(obs_path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant) if obs_path.is_file() else {"observations": []}
         cases.append(case_digest(case, derived, observations, registry, {}))
     raw = load_notes(notes_path) if notes_path else []
     clean = validate(raw, _offered(cases))
@@ -141,9 +146,9 @@ def release_digest(root: Path, registry: Registry, notes_path: Optional[Path] = 
     if grouped:
         cases = []
         for case in life["cases"]:
-            derived = json.loads((root / "derived" / f"{case['case_id']}.inferred.json").read_text(encoding="utf-8"))
+            derived = json.loads((root / "derived" / f"{case['case_id']}.inferred.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
             obs_path = root / "observations" / f"{case['case_id']}.json"
-            observations = json.loads(obs_path.read_text(encoding="utf-8")) if obs_path.is_file() else {"observations": []}
+            observations = json.loads(obs_path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant) if obs_path.is_file() else {"observations": []}
             cases.append(case_digest(case, derived, observations, registry, grouped))
     return {"release": root.name, "claims": _CLAIM, "use_notes": len(clean), "cases": cases}
 

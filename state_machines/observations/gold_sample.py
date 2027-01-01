@@ -43,6 +43,11 @@ from typing import Callable, Optional, Sequence
 from state_machines.observations.seal import refuse_store, verify_manifest
 from state_machines.observations.validation import wilson
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 UNITS = ("act", "means_tie", "level_c")
 _IGNORED = ("uncertainty", "interestingness", "model_score")
 
@@ -105,7 +110,7 @@ def _observations_file(directory, case_id: str) -> dict:
         path = path / f"{case_id}.json"
     if not path.is_file():
         raise SystemExit(f"observations file is missing: {path}")
-    return json.loads(path.read_text(encoding="utf-8"))
+    return json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
 
 
 def _decision_file(directory, case_id: str) -> dict:
@@ -117,7 +122,7 @@ def _decision_file(directory, case_id: str) -> dict:
         path = path / f"{case_id}.json"
     if not path.is_file():
         raise SystemExit(f"decision file is missing: {path}")
-    return json.loads(path.read_text(encoding="utf-8"))
+    return json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
 
 
 def _covers(spans, doc_id, page, start, end) -> bool:
@@ -183,9 +188,9 @@ def population_from_case(case_id: str, text_root, decisions=None, observations=N
     v2_features = _tied_spans(observed_v2, "feature")
     v2_platforms = _tied_spans(observed_v2, "platform")
     root = Path(text_root) / case_id
-    sources = json.loads((root / "sources.json").read_text(encoding="utf-8"))
+    sources = json.loads((root / "sources.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     key_path = root / "case_key.json"
-    key = json.loads(key_path.read_text(encoding="utf-8")) if key_path.is_file() else {}
+    key = json.loads(key_path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant) if key_path.is_file() else {}
     court = key.get("court") or sources.get("court") or ""
     docket = key.get("docket_number") or sources.get("docket_number") or ""
     rows = []
@@ -880,7 +885,7 @@ def main(argv=None) -> int:
                                args.decisions_v2, args.observations_v2))
         return 0
     if args.cmd == "export-csv":
-        sheet = json.loads(args.sheet.read_text(encoding="utf-8"))
+        sheet = json.loads(args.sheet.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         print(export_grading_csv(sheet, args.out))
         return 0
     if args.cmd == "import-csv":
@@ -888,18 +893,18 @@ def main(argv=None) -> int:
         args.out.write_text(json.dumps(graded, indent=1, sort_keys=True) + "\n", encoding="utf-8")
         print(len(graded["units"]))
         return 0
-    sealed = json.loads(args.sealed.read_text(encoding="utf-8"))
+    sealed = json.loads(args.sealed.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     if args.cmd == "draw":
         population = label_rows(
-            json.loads(args.population.read_text(encoding="utf-8")),
+            json.loads(args.population.read_text(encoding="utf-8"), parse_constant=_reject_json_constant),
             args.decisions, args.observations, args.decisions_v2, args.observations_v2)
-        config = json.loads(args.config.read_text(encoding="utf-8"))
+        config = json.loads(args.config.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         sample = draw_sample(population, config, sealed=sealed)
         print(json.dumps(write_draw(sample, args.sheet_out, args.record_out), indent=1))
     else:
-        graded = json.loads(args.graded.read_text(encoding="utf-8"))
-        key = json.loads(args.key.read_text(encoding="utf-8"))
-        sample = json.loads(args.draw.read_text(encoding="utf-8"))
+        graded = json.loads(args.graded.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+        key = json.loads(args.key.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+        sample = json.loads(args.draw.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         print(json.dumps(score_drawn(graded, key, sample, sealed=sealed, replicates=args.replicates, seed=args.seed), indent=1))
     return 0
 

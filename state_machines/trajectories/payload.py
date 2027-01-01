@@ -18,6 +18,11 @@ from typing import Dict, List, Optional
 
 from state_machines.evidence import vocab as V
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO = Path(__file__).resolve().parents[2]
 DATA = REPO / "state_machines" / "data"
 STANDING_RANK = {s: i for i, s in enumerate((
@@ -43,7 +48,7 @@ def release_dir() -> Optional[Path]:
         return p if (p / "manifest.json").is_file() else None
     candidates = []
     for m in sorted(DATA.glob("*/manifest.json")):
-        doc = json.loads(m.read_text(encoding="utf-8"))
+        doc = json.loads(m.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         if servable(doc):
             candidates.append(m.parent)
     return candidates[-1] if candidates else None
@@ -151,19 +156,19 @@ def build_payload(root: Optional[Path] = None, *, from_bundles: bool = False) ->
     if root is None:
         return {"release": None, "cases": []}
     if not from_bundles and (root / "lifecycle.json").is_file():
-        return json.loads((root / "lifecycle.json").read_text(encoding="utf-8"))
-    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+        return json.loads((root / "lifecycle.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     cases = []
     for c in manifest["cases"]:
-        bundle = json.loads((root / "cases" / f"{c['case_id']}.json").read_text(encoding="utf-8"))
-        derived = {thr: json.loads((root / "derived" / f"{c['case_id']}.{thr.lower()}.json").read_text(encoding="utf-8"))
+        bundle = json.loads((root / "cases" / f"{c['case_id']}.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+        derived = {thr: json.loads((root / "derived" / f"{c['case_id']}.{thr.lower()}.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
                    for thr in ("DIRECT", "INFERRED")}
         cp = case_payload(bundle, derived)
         cp["shacl"] = c["shacl"]["conformance"]
         obs_path = root / "observations" / f"{c['case_id']}.json"
         if "observations" in c["graphs"] and obs_path.is_file():   # what the record names (mentions, not use); only where the manifest lists it
             from state_machines.observations.table import case_observed
-            cp["observed"] = case_observed(json.loads(obs_path.read_text(encoding="utf-8")),
+            cp["observed"] = case_observed(json.loads(obs_path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant),
                                            {k: e["action"] for k, e in cp["events"].items()})
         cases.append(cp)
     from state_machines.coding.resolve import FIELD_STANDING, FIELD_STANDING_NOTE

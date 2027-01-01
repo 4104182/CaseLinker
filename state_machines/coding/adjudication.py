@@ -51,6 +51,11 @@ from state_machines.evidence import vocab as V
 from state_machines.trajectories.derive import derive, event_spans
 from state_machines.coding.workflow import agreement
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 DATA = E.REPO_ROOT / "state_machines" / "data"
 OUT = E.REPO_ROOT / "local" / "adjudication"
 
@@ -163,13 +168,13 @@ def _local(release: str) -> Path:
 def load_inputs(release: str, case_id: str, *, refresh_core: bool = False) -> Tuple[dict, dict, dict]:
     """(coder A, coder B, frozen agreed core). The core is copied from the release on first use."""
     root = _local(release)
-    a = json.loads((root / "coded" / "coder_A" / f"{case_id}.json").read_text(encoding="utf-8"))
-    b = json.loads((root / "coded" / "coder_B" / f"{case_id}.json").read_text(encoding="utf-8"))
+    a = json.loads((root / "coded" / "coder_A" / f"{case_id}.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+    b = json.loads((root / "coded" / "coder_B" / f"{case_id}.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     frozen = root / "agreed" / f"{case_id}.json"
     if refresh_core or not frozen.is_file():
         frozen.parent.mkdir(parents=True, exist_ok=True)
         frozen.write_text((DATA / release / "cases" / f"{case_id}.json").read_text(encoding="utf-8"), encoding="utf-8")
-    core = json.loads(frozen.read_text(encoding="utf-8"))
+    core = json.loads(frozen.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     return a, b, core
 
 
@@ -430,7 +435,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             (out / f"{c}.dossier.json").write_text(json.dumps(dz, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
             print(c, sum(dz["counts"].values()), "items", dz["counts"])
         return 0
-    bundle, problems = apply_decisions(args.release, args.case, json.loads(args.decisions.read_text(encoding="utf-8")))
+    bundle, problems = apply_decisions(args.release, args.case, json.loads(args.decisions.read_text(encoding="utf-8"), parse_constant=_reject_json_constant))
     if problems:
         print(f"{args.case}: not applied, {len(problems)} items open:\n  " + "\n  ".join(problems[:40]), file=sys.stderr)
         return 1

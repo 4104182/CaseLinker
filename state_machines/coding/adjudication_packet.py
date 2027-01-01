@@ -28,13 +28,18 @@ from state_machines.evidence import evidence as E
 from state_machines.coding.adjudication import KIND_ORDER, OPTIONS, QUESTIONS
 from state_machines.coding.workflow import PILOT_CASES, local_file, source_root
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 LOCAL = E.REPO_ROOT / "local" / "adjudication"
 DATA = E.REPO_ROOT / "state_machines" / "data"
 
 
 def _dossiers(release: str, cases=None) -> dict:
     cases = cases or PILOT_CASES
-    return {c: json.loads((LOCAL / release / f"{c}.dossier.json").read_text(encoding="utf-8")) for c in cases
+    return {c: json.loads((LOCAL / release / f"{c}.dossier.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant) for c in cases
             if (LOCAL / release / f"{c}.dossier.json").is_file()}
 
 
@@ -193,7 +198,7 @@ def render_summary(release: str, cases=None) -> Path:
     by_kind, by_choice = Counter(), Counter()
     for c, d in dossiers.items():
         f = LOCAL / release / f"{c}.decisions.json"
-        chosen = json.loads(f.read_text(encoding="utf-8")).get("decisions", {}) if f.is_file() else {}
+        chosen = json.loads(f.read_text(encoding="utf-8"), parse_constant=_reject_json_constant).get("decisions", {}) if f.is_file() else {}
         decided = 0
         for it in d["items"]:
             by_kind[it["kind"]] += 1

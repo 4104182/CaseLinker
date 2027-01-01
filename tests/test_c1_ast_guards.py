@@ -87,12 +87,9 @@ class TestC1AstSecurityGuards(unittest.TestCase):
                     violations.append(f"{rel}:{node.lineno}: {name} uses shell=True")
         self.assertEqual(violations, [], "Repo-wide C2 AST guard violations:\n" + "\n".join(violations))
 
-    def test_all_src_mcp_collector_files_require_json_parse_constant(self):
+    def test_all_active_files_require_json_parse_constant_repo_wide(self):
         violations = []
-        files = []
-        for root_name in ("src", "caselinker_mcp", "collector", "run", "scripts", "ontology"):
-            files.extend(sorted((REPO_ROOT / root_name).rglob("*.py")))
-        for path in files:
+        for path in _active_non_test_py_files():
             rel = path.relative_to(REPO_ROOT).as_posix()
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
             for node in ast.walk(tree):
@@ -101,7 +98,7 @@ class TestC1AstSecurityGuards(unittest.TestCase):
                 name = _call_name(node.func)
                 if name in ("json.loads", "json.load") and not _has_kw(node, "parse_constant"):
                     violations.append(f"{rel}:{node.lineno}: {name} missing parse_constant=")
-        self.assertEqual(violations, [], "src/ JSON parse_constant guard violations:\n" + "\n".join(violations))
+        self.assertEqual(violations, [], "Repo-wide JSON parse_constant guard violations:\n" + "\n".join(violations))
 
 
 if __name__ == "__main__":

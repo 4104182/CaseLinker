@@ -23,6 +23,11 @@ from state_machines.evidence import evidence as E
 from state_machines.coding import coder as C
 
 
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 def model_stats(cache: Path = C.CACHE) -> dict:
     db = sqlite3.connect(str(cache))
     out = {}
@@ -52,7 +57,7 @@ def zero_act_share(bench: Path) -> dict:
 def real_routing(text_root: Path) -> dict:
     c = Counter()
     for case in sorted(p for p in text_root.iterdir() if (p / "sources.json").is_file()):
-        sources = json.loads((case / "sources.json").read_text(encoding="utf-8"))
+        sources = json.loads((case / "sources.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         for doc in sources["documents"]:
             for p in doc["pages"]:
                 text = E.read_page(case.name, doc["doc_id"], p["pdf_page"], text_root) or ""

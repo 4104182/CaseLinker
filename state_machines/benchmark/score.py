@@ -42,6 +42,11 @@ from state_machines.coding.resolve import align_participants
 from state_machines.coding.workflow import match_events
 from state_machines.trajectories.derive import _closure, _order_edges
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 DATA = Path(__file__).resolve().parent / "data"
 
 
@@ -231,7 +236,7 @@ def summarize(c: Counter) -> dict:
 
 
 def split_of(case_id: str, data: Path = DATA) -> str:
-    m = json.loads((data / "MANIFEST.json").read_text(encoding="utf-8"))
+    m = json.loads((data / "MANIFEST.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     return m.get("splits", {}).get(case_id, "dev")
 
 
@@ -242,9 +247,9 @@ def score_dir(coded_dir: Path, split: str = "all", data: Path = DATA) -> dict:
         if split != "all" and split_of(case_id, data) != split:
             continue
         coded_path = coded_dir / f"{case_id}.json"
-        gold = json.loads(gold_path.read_text(encoding="utf-8"))
+        gold = json.loads(gold_path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         if coded_path.is_file():
-            coded = json.loads(coded_path.read_text(encoding="utf-8"))
+            coded = json.loads(coded_path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         else:                      # no output (e.g. nothing both coders coded): every gold act counts as missed
             missing.append(case_id)
             coded = dict(gold, events=[], relations=[], passages=[], participants=[], tracks=[])
@@ -276,7 +281,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     if args.sealed_manifest is not None:
         from state_machines.observations.seal import guard_development
-        manifest = json.loads(args.sealed_manifest.read_text(encoding="utf-8"))
+        manifest = json.loads(args.sealed_manifest.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         guard_development(cases_in_split(args.split), manifest, final_evaluation=args.final_evaluation,
                           manifest_hash=args.manifest_hash or None)
     out = score_dir(args.coded_dir, args.split)

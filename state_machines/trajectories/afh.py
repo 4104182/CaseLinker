@@ -13,6 +13,11 @@ from typing import Dict, Iterable, List, Set, Tuple
 from state_machines.evidence import vocab as V
 
 
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 def aff(trajectory: dict) -> Set[str]:
     return {o for step in trajectory["steps"] for o in step["affordances"]}
 
@@ -70,15 +75,15 @@ def release_analysis(root=None, threshold: str = "INFERRED", case_id: str = "") 
     root = root or release_dir()
     if root is None:
         return {"release": None, "cases": []}
-    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
-    page = {c["case_id"]: c for c in json.loads((root / "lifecycle.json").read_text(encoding="utf-8"))["cases"]}
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+    page = {c["case_id"]: c for c in json.loads((root / "lifecycle.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)["cases"]}
     if case_id and case_id not in page:
         raise LookupError(f"no case {case_id!r} in release {manifest['release_id']}")   # never an empty success for a mistyped or foreign id
     rows, per_case = [], []
     for c in manifest["cases"]:
         if case_id and c["case_id"] != case_id:
             continue
-        d = json.loads((root / "derived" / f"{c['case_id']}.{threshold.lower()}.json").read_text(encoding="utf-8"))
+        d = json.loads((root / "derived" / f"{c['case_id']}.{threshold.lower()}.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         affs, harms = case_affordances(d), payload_harms(page[c["case_id"]], threshold)
         rows.append((c["case_id"], affs, harms))
         per_case.append({

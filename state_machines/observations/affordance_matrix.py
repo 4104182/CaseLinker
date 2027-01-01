@@ -30,6 +30,11 @@ from typing import Tuple
 from state_machines.evidence import vocab as V
 from state_machines.observations.observe import FEATURES
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 KINDS = ("phrase_stated", "in_agreed_act_sentence", "means_stated_in_act_sentence")
 READING = [
     "rows are affordance classes in codebook order; there is no total row and no percentage, because the classes have phrase lists of different sizes and the cases are a selected collection, not a sample",
@@ -66,14 +71,14 @@ def _cell(doc: dict, events: dict, cls: str) -> dict:
 
 
 def build(root: Path) -> dict:
-    payload = json.loads((root / "lifecycle.json").read_text(encoding="utf-8"))
+    payload = json.loads((root / "lifecycle.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     grid, rule = [], None
     for case in payload["cases"]:
         path = root / "observations" / f"{case['case_id']}.json"
         if not path.is_file():
             grid.append({"case_id": case["case_id"], "observations_read": False, "cells": {}})
             continue
-        doc = json.loads(path.read_text(encoding="utf-8"))
+        doc = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         rule = rule or doc.get("rule")
         grid.append({"case_id": case["case_id"], "observations_read": True,
                      "cells": {cls: _cell(doc, case["events"], cls) for cls in V.AFFORDANCE_CLASSES}})

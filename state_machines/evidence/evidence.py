@@ -20,6 +20,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Optional, Tuple
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 _QUOTES = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', " ": " ", "­": ""})
 _WS = re.compile(r"\s+")
@@ -72,7 +77,7 @@ def quotes_path(case_id: str, root: Optional[Path] = None) -> Path:
 
 def load_quotes(case_id: str, root: Optional[Path] = None) -> Dict[str, str]:
     path = quotes_path(case_id, root)
-    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    return json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant) if path.is_file() else {}
 
 
 def save_quotes(case_id: str, quotes: Dict[str, str], root: Optional[Path] = None) -> None:

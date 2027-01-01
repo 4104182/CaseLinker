@@ -32,6 +32,11 @@ from collections import Counter
 from pathlib import Path
 from typing import Dict, List
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 MEANING = ("platforms, service descriptions and features are what the record names (mentions, not use); used_in_act lists the "
            "only places where the observation rule found an agreed act's own sentence stating the act was done by means of one")
 READING = [
@@ -101,13 +106,13 @@ def case_observed(doc: dict, actions: Dict[str, str] = None) -> dict:
 
 def build(root: Path) -> dict:
     """The research table of the release under ``root``, from its committed files."""
-    payload = json.loads((root / "lifecycle.json").read_text(encoding="utf-8"))
-    listed = {c["case_id"] for c in json.loads((root / "manifest.json").read_text(encoding="utf-8"))["cases"] if "observations" in c["graphs"]}
+    payload = json.loads((root / "lifecycle.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+    listed = {c["case_id"] for c in json.loads((root / "manifest.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)["cases"] if "observations" in c["graphs"]}
     rows, rule = [], None
     for case in payload["cases"]:
         events = case["events"]
         path = root / "observations" / f"{case['case_id']}.json"
-        doc = (json.loads(path.read_text(encoding="utf-8")) if case["case_id"] in listed and path.is_file()
+        doc = (json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant) if case["case_id"] in listed and path.is_file()
                else {"observations": [], "rule": None})
         rule = rule or doc.get("rule")
         observed = case_observed(doc, {k: e["action"] for k, e in events.items()})
@@ -199,7 +204,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     root = DATA / a.release_id
     if a.check:
-        same = (json.loads((root / "research_table.json").read_text(encoding="utf-8")) == json.loads(json.dumps(build(root), sort_keys=True))
+        same = (json.loads((root / "research_table.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant) == json.loads(json.dumps(build(root), sort_keys=True), parse_constant=_reject_json_constant)
                 and (root / "research_table.csv").read_text(encoding="utf-8") == to_csv(build(root)))
         print("research table matches the release files" if same else "research table differs from the release files")
         return 0 if same else 1

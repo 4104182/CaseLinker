@@ -18,6 +18,11 @@ import re
 from pathlib import Path
 from typing import Optional
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 _CACHE: dict = {}
 _GENERATION = re.compile(r"\b(?:Jr|Sr|II|III|IV)\.?\b", re.I)
 _PARTY_NUMBER = re.compile(r"\(\d+\)")
@@ -50,13 +55,13 @@ def _entries(text: str) -> list:
     if not stripped:
         return []
     if stripped.startswith("["):
-        data = json.loads(stripped)
+        data = json.loads(stripped, parse_constant=_reject_json_constant)
         return data if isinstance(data, list) else []
     rows = []
     for line in stripped.splitlines():
         line = line.strip()
         if line:
-            rows.append(json.loads(line))
+            rows.append(json.loads(line, parse_constant=_reject_json_constant))
     return rows
 
 

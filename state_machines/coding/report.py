@@ -26,6 +26,11 @@ from state_machines.evidence import evidence as E
 from state_machines.coding import coder as C
 from state_machines.coding.throughput import model_stats
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 DATA = E.REPO_ROOT / "state_machines" / "data"
 RESULTS = E.REPO_ROOT / "state_machines" / "benchmark" / "results"
 
@@ -34,7 +39,7 @@ def benchmark_results() -> dict:
     """Committed benchmark scores, keyed ``<rule version>.<split>``: {system: overall scores}."""
     out = {}
     for path in sorted(RESULTS.glob("*.json")):
-        out[path.stem] = json.loads(path.read_text(encoding="utf-8"))
+        out[path.stem] = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     return out
 
 
@@ -52,7 +57,7 @@ def reference_comparison(resolved: Path, pilot: Path) -> dict:
         got = resolved / ref_path.name
         if not got.is_file():
             continue
-        ref, r = (json.loads(x.read_text(encoding="utf-8")) for x in (ref_path, got))
+        ref, r = (json.loads(x.read_text(encoding="utf-8"), parse_constant=_reject_json_constant) for x in (ref_path, got))
         cases.append(r["case_id"])
         ref_spans = [(sp, e) for e in ref["events"] if V.FAMILY_OF[e["action"]] != "procedure" for sp in _spans(ref, e)]
         ours = [e for e in r["events"] if V.FAMILY_OF[e["action"]] != "procedure"]
@@ -97,7 +102,7 @@ def published_content(release_id: str) -> dict:
     from state_machines.trajectories.claims import candidate_status
     c: Counter = Counter()
     for path in sorted((DATA / release_id / "cases").glob("*.json")):
-        b = json.loads(path.read_text(encoding="utf-8"))
+        b = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         c["cases"] += 1
         c["cases with offender acts"] += any(V.FAMILY_OF[e["action"]] == "offender" for e in b["events"])
         for e in b["events"]:
@@ -116,7 +121,7 @@ def published_content(release_id: str) -> dict:
             c["relations: stated order" if r["type"] in V.ORDER_RELATIONS else "relations: possibly the same act"] += 1
     # Registry availability on derived steps (DIRECT): supported for the act's dates, or uncertain (not established access).
     for path in sorted((DATA / release_id / "derived").glob("*.direct.json")):
-        d = json.loads(path.read_text(encoding="utf-8"))
+        d = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         for t in d["tracks"]:
             for L in t["trajectories"]:
                 for s in L["steps"]:
@@ -131,7 +136,7 @@ def published_content(release_id: str) -> dict:
 def observed_content(release_id: str, pilot: Path = None) -> dict:
     """The observation layer of a release, counted from its manifest, with the three level queries run
     on its graphs and, where reference bundles are given, the platforms those name per case."""
-    manifest = json.loads((DATA / release_id / "manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((DATA / release_id / "manifest.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     cases = [c for c in manifest["cases"] if c.get("observations")]
     if not cases:
         return {}
@@ -167,7 +172,7 @@ def observed_content(release_id: str, pilot: Path = None) -> dict:
     out = {"counts": dict(c), "queries": {k: {"title": QUERIES[k]["title"], "columns": QUERIES[k]["columns"], "sparql": QUERIES[k]["sparql"], "rows": rows}
                                            for k, rows in run(release_id).items()}}
     if (DATA / release_id / "validation.json").is_file():
-        out["validation"] = json.loads((DATA / release_id / "validation.json").read_text(encoding="utf-8"))
+        out["validation"] = json.loads((DATA / release_id / "validation.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     if pilot is not None and pilot.is_dir():
         from state_machines.coding.enrich import known_platform
         ref: Counter = Counter()
@@ -175,7 +180,7 @@ def observed_content(release_id: str, pilot: Path = None) -> dict:
             case = next((x for x in cases if x["case_id"] == path.stem), None)
             if case is None:
                 continue
-            b = json.loads(path.read_text(encoding="utf-8"))
+            b = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
             raw = {x["platform_surface"] for e in b["events"] for k in ("platform_interactions", "platform_mentions") for x in e.get(k, [])}
             named = {known_platform(r) for r in raw if known_platform(r)}
             ref["cases"] += 1
@@ -189,13 +194,13 @@ def observed_content(release_id: str, pilot: Path = None) -> dict:
 
 def build(release_id: str, auto: Path, pilot: Path = None) -> dict:
     root = DATA / release_id
-    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     published = {c["case_id"]: c for c in manifest["cases"]}
-    summary = json.loads((auto / "reports" / "SUMMARY.json").read_text(encoding="utf-8")) if (auto / "reports" / "SUMMARY.json").is_file() else {}
+    summary = json.loads((auto / "reports" / "SUMMARY.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant) if (auto / "reports" / "SUMMARY.json").is_file() else {}
     cases, totals = {}, Counter()
     for case_id in sorted(set(summary) | set(published)):
         rep_path = auto / "reports" / f"{case_id}.json"
-        rep = json.loads(rep_path.read_text(encoding="utf-8")) if rep_path.is_file() else {}
+        rep = json.loads(rep_path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant) if rep_path.is_file() else {}
         cov = {coder: dict(_coverage(auto / coder / f"{case_id}.log")) for coder in ("coder_A", "coder_B")}
         failed = {coder: (auto / coder / f"{case_id}.failed").read_text(encoding="utf-8").splitlines()[0]
                   for coder in ("coder_A", "coder_B") if (auto / coder / f"{case_id}.failed").is_file()}

@@ -44,6 +44,11 @@ from state_machines.trajectories.derive import event_spans
 from state_machines.coding.workflow import agreement
 from state_machines.coding.cues import CUE_VERSION, settle
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 CODERS = ("coder_A", "coder_B")
 RULE_VERSION = "resolve-1.2.0"
 
@@ -319,7 +324,7 @@ def restate_order(bundle: dict, text_root) -> int:
 
 def main(argv: Optional[List[str]] = None) -> int:
     argv = argv if argv is not None else sys.argv[1:]
-    a, b = (json.loads(Path(p).read_text(encoding="utf-8")) for p in argv[:2])
+    a, b = (json.loads(Path(p).read_text(encoding="utf-8"), parse_constant=_reject_json_constant) for p in argv[:2])
     bundle, report = resolve(a, b)
     Path(argv[2]).write_text(json.dumps(bundle, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=1))

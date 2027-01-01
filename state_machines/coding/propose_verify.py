@@ -18,6 +18,11 @@ import uuid
 from pathlib import Path
 from typing import Callable, Iterable, List, Optional, Sequence
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 POLICY_ID = "propose-verify-1.0"
 INTERSECTION_ID = "intersection-1.0"
 REASON_CODES = (
@@ -195,7 +200,7 @@ def from_bundles(a: dict, b: dict, pages: Optional[Sequence[str]] = None,
     sources = {}
     source_path = Path(text_root) / case_id / "sources.json"
     if source_path.is_file():
-        sources = json.loads(source_path.read_text(encoding="utf-8"))
+        sources = json.loads(source_path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     sha_of = {doc.get("doc_id"): doc.get("sha256") for doc in sources.get("documents") or []}
     dropped = []
 
