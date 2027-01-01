@@ -19,6 +19,11 @@ from typing import Dict, List
 from state_machines.coding.disagreement import refuse_store
 from state_machines.evidence import evidence as E
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REQUIRED = ("case_id", "item_id", "passage_hash", "char_start", "char_end", "quote")
 
 
@@ -74,8 +79,8 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     refuse_store(args.records)
     refuse_store(args.pages)
-    items = json.loads(args.records.read_text(encoding="utf-8"))
-    pages = json.loads(args.pages.read_text(encoding="utf-8"))
+    items = json.loads(args.records.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+    pages = json.loads(args.pages.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     mismatches = check_items(items, pages)
     json.dump({"checked": len(items), "mismatches": mismatches}, sys.stdout, indent=1)
     sys.stdout.write("\n")

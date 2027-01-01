@@ -51,8 +51,13 @@ from state_machines.evidence import vocab as V
 from state_machines.evidence.validate import errors, validate
 from state_machines.coding.enrich import enrich, feature, known_platform, stated_prior, states_a_rule_not_conduct
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 HERE = Path(__file__).resolve().parent
-MODELS = json.loads((HERE / "models.json").read_text(encoding="utf-8"))
+MODELS = json.loads((HERE / "models.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
 CACHE = E.REPO_ROOT / "local" / "coder_cache.db"
 PROMPT_VERSION = "coder-prompt-2.0"
 MAX_PAGE_CHARS = 7000
@@ -203,7 +208,7 @@ def render_prompt(**fields: str) -> str:
 
 def _get(path: str):
     with urllib.request.urlopen(MODELS["runtime"]["base_url"] + path, timeout=30) as r:
-        return json.loads(r.read())
+        return json.loads(r.read(), parse_constant=_reject_json_constant)
 
 
 def candidate_spec(model: str) -> dict:
@@ -328,18 +333,18 @@ def ask(spec: dict, prompt: str, cache: Cache) -> dict:
     key = hashlib.sha256(json.dumps(key_parts).encode()).hexdigest()
     hit = cache.get(key)
     if hit is not None:
-        return json.loads(hit)
+        return json.loads(hit, parse_constant=_reject_json_constant)
     wait_for_memory()
     body = request_body(spec, prompt, frames=frames)
     req = urllib.request.Request(MODELS["runtime"]["base_url"] + "/api/chat", data=json.dumps(body).encode(),
                                  headers={"Content-Type": "application/json"})
     t = time.time()
     with urllib.request.urlopen(req, timeout=900) as r:
-        raw = json.loads(r.read())
+        raw = json.loads(r.read(), parse_constant=_reject_json_constant)
         content = raw["message"]["content"]
     try:
-        out = json.loads(content)
-    except json.JSONDecodeError:
+        out = json.loads(content, parse_constant=_reject_json_constant)
+    except (json.JSONDecodeError, ValueError):
         out = {"frames": [], "unparsed": True} if frames else {"acts": [], "unparsed": True}
     cache.put(key, spec, json.dumps(out), time.time() - t, raw)
     return out
@@ -784,7 +789,7 @@ def repair(bundle: dict, text_root: Path, deny: List[str]) -> Tuple[dict, List[s
 
 
 def pages_of(case_id: str, text_root: Path):
-    sources = json.loads((text_root / case_id / "sources.json").read_text(encoding="utf-8"))
+    sources = json.loads((text_root / case_id / "sources.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     for doc in sources["documents"]:
         for p in doc["pages"]:
             text = E.read_page(case_id, doc["doc_id"], p["pdf_page"], text_root)
@@ -823,7 +828,7 @@ def add_drops(total: dict, part: dict) -> None:
 def drops_from_log(log: List[str]) -> Optional[dict]:
     for line in log:
         if line.startswith("frame_drops "):
-            return json.loads(line[len("frame_drops "):])
+            return json.loads(line[len("frame_drops "):], parse_constant=_reject_json_constant)
     return None
 
 
@@ -1101,7 +1106,7 @@ def main(argv=None) -> int:
     for case_id in args.cases:
         t = time.time()
         deny_path = args.text_root / case_id / "deny.json"
-        deny = json.loads(deny_path.read_text()) if deny_path.is_file() else []
+        deny = json.loads(deny_path.read_text(), parse_constant=_reject_json_constant) if deny_path.is_file() else []
         counts: dict = {}
         bundle, quotes, log = code_case(case_id, args.coder, args.text_root, cache, deny, counts=counts)
         out = args.out / args.coder

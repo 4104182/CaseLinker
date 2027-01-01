@@ -30,6 +30,11 @@ from typing import List, Tuple
 import pyshacl
 import rdflib
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO = Path(__file__).resolve().parents[2]
 VENDOR = REPO / "ontology" / "vendor"
 EXTENSION = REPO / "ontology" / "extensions" / "caselinker-trajectory" / "0.3.0"
@@ -139,7 +144,7 @@ def waivers() -> dict:
     """Recorded decisions to release despite an applicable, unrunnable upstream constraint."""
     import json
 
-    return json.loads(WAIVERS_PATH.read_text()) if WAIVERS_PATH.is_file() else {"waivers": []}
+    return json.loads(WAIVERS_PATH.read_text(), parse_constant=_reject_json_constant) if WAIVERS_PATH.is_file() else {"waivers": []}
 
 
 DEFECTS_PATH = Path(__file__).resolve().parent / "shacl_upstream_defects.json"
@@ -149,7 +154,7 @@ def upstream_defects() -> dict:
     """Published upstream shapes known to reject valid data, with the upstream status."""
     import json
 
-    return json.loads(DEFECTS_PATH.read_text()) if DEFECTS_PATH.is_file() else {"defects": []}
+    return json.loads(DEFECTS_PATH.read_text(), parse_constant=_reject_json_constant) if DEFECTS_PATH.is_file() else {"defects": []}
 
 
 def _node_shape(shapes: rdflib.Graph, shape):

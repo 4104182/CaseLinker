@@ -41,6 +41,11 @@ from typing import Dict, Iterable, List, Optional
 
 from state_machines.coding.workflow import COLLECTED_AS
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 FP_VERSION = "fp-1"
 # The commit that locks a case id to a fingerprint of the article text.
 FINGERPRINT_LOCK = "96ffb1a354b59367ee3b0a4d872be1f91916169b"
@@ -51,8 +56,8 @@ _CASE_ID = re.compile(r"^(?P<org>.+)_(?P<year>(?:19|20)\d{2})_(?P<ordinal>\d+)$"
 def _case_id_of(path: Path) -> Optional[str]:
     """The ``case_id`` field, or None. The rest of the file is not used."""
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        data = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+    except (OSError, json.JSONDecodeError, ValueError):
         return None
     if isinstance(data, dict) and isinstance(data.get("case_id"), str):
         return data["case_id"]

@@ -38,6 +38,11 @@ from state_machines.evidence import vocab as V
 from state_machines.coding import enrich as N
 from state_machines.coding.coder import _ABBREV, pages_of
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 RULE_VERSION = "observe-1.3.0"
 SCHEMA_VERSION = "observations-1.1.0"
 
@@ -610,7 +615,7 @@ def check(doc: dict, text_root: Path, bundle: Optional[dict] = None) -> List[str
     passages = {p["passage_id"]: p for p in (bundle or {}).get("passages", [])}
     pages: Dict[tuple, Optional[str]] = {}
     listed = text_root / doc["case_id"] / "sources.json"
-    standing = ({d["doc_id"]: V.DOC_TYPES[d["doc_type"]][0] for d in json.loads(listed.read_text(encoding="utf-8"))["documents"]}
+    standing = ({d["doc_id"]: V.DOC_TYPES[d["doc_type"]][0] for d in json.loads(listed.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)["documents"]}
                 if listed.is_file() else {})
     for o in doc["observations"]:
         where = f"{o['observation_id']}"
@@ -682,7 +687,7 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path)
     a = ap.parse_args(argv)
     doc = observe(a.case_id, a.text_root)
-    bundle = json.loads(a.bundle.read_text(encoding="utf-8")) if a.bundle else None
+    bundle = json.loads(a.bundle.read_text(encoding="utf-8"), parse_constant=_reject_json_constant) if a.bundle else None
     if bundle:
         relate(doc, bundle, a.text_root)
     problems = check(doc, a.text_root, bundle)

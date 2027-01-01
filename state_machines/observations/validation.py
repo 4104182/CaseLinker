@@ -34,6 +34,11 @@ from typing import Dict, List
 
 from state_machines.evidence import evidence as E
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 SEED, PLATFORM_N, FEATURE_CAP = 7, 60, 60
 QUESTION = {"platform": "Does it refer to that online service?", "feature": "Does the sentence describe that capability?",
             "withheld": "Is it the record's placeholder for an online service whose name is withheld?",
@@ -46,7 +51,7 @@ def sample(root: Path) -> List[dict]:
     rng = random.Random(SEED)
     every = []
     for path in sorted((root / "observations").glob("*.json")):
-        doc = json.loads(path.read_text(encoding="utf-8"))
+        doc = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         every += [dict(o, case_id=doc["case_id"]) for o in doc["observations"]]
     key = lambda o: f"{o['case_id']}:{o['observation_id']}"
     items: Dict[str, dict] = {}
@@ -162,7 +167,7 @@ def main(argv=None) -> int:
     if a.cmd == "packet":
         print(packet(a.release_id, root, a.text_root, a.out), f"({len(sample(root))} items)")
     else:
-        result = score(root, json.loads(a.decisions.read_text(encoding="utf-8")))
+        result = score(root, json.loads(a.decisions.read_text(encoding="utf-8"), parse_constant=_reject_json_constant))
         (root / "validation.json").write_text(json.dumps(result, indent=1, sort_keys=True) + "\n", encoding="utf-8")
         print(json.dumps(result, indent=1))
     return 0

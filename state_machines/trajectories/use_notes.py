@@ -12,6 +12,11 @@ from typing import Dict, Iterable, List, Tuple
 
 from state_machines.evidence import vocab as V
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 BASIS = "researcher_inference"
 JUDGMENTS = ("used", "not_used", "unclear")
 _KEYS = {"case_id", "event_id", "affordance", "judgment", "basis", "author", "note"}
@@ -27,7 +32,7 @@ def load(path: Path) -> List[dict]:
     """Read a notes file. A missing file is an empty set of judgments."""
     if not path.is_file():
         return []
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     if not isinstance(data, list):
         raise NoteError("use notes are a list")
     return data

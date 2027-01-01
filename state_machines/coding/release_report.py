@@ -32,6 +32,11 @@ from state_machines.coding.workflow import agreement, compile_draft, deny_list, 
 from state_machines.graphs.shacl import validation_report
 from state_machines.evidence.validate import identifier_hits, validate
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 DATA = E.REPO_ROOT / "state_machines" / "data"
 CODERS = ("coder_A", "coder_B")
 _RANK = {"DIRECT": 0, "INFERRED": 1, "UNSUPPORTED": 2, "CONTRADICTED": 3}
@@ -110,7 +115,7 @@ def build_case(release: str, case_id: str, text_root: Optional[Path] = None) -> 
     bundles = {}
     for coder in CODERS:
         draft_path = E.text_root(text_root) / case_id / "drafts" / coder / "draft.json"
-        draft = json.loads(draft_path.read_text())
+        draft = json.loads(draft_path.read_text(), parse_constant=_reject_json_constant)
         bundle, quotes, problems = compile_draft(draft, text_root)
         findings = validate(bundle, text_root=text_root, deny_list=deny)
         write_bundle(bundle, quotes, out / "coded" / coder / f"{case_id}.json", text_root)

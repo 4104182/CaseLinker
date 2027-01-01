@@ -42,6 +42,11 @@ from typing import Callable, Dict, List, Optional
 
 from state_machines.evidence import vocab as V
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO = Path(__file__).resolve().parents[2]
 DATA = REPO / "state_machines" / "data"
 GRAPH_PREFIX = "urn:caselinker:pacer:"
@@ -126,7 +131,7 @@ def build(release_id: str, *, data_root: Path = DATA, text_root: Optional[Path] 
     (root / "derived").mkdir(exist_ok=True)
     cases = []
     for path in bundles:
-        bundle = json.loads(path.read_text(encoding="utf-8"))
+        bundle = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         case_id = bundle["case_id"]
         if bundle.get("no_acts") is True or bundle.get("no_agreed_acts") is True:
             if bundle.get("events"):
@@ -155,7 +160,7 @@ def build(release_id: str, *, data_root: Path = DATA, text_root: Optional[Path] 
             from state_machines.observations import observe as O
             listed = text_root / case_id / "sources.json"
             if listed.is_file():
-                stored = {d["sha256"] for d in json.loads(listed.read_text(encoding="utf-8"))["documents"]}
+                stored = {d["sha256"] for d in json.loads(listed.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)["documents"]}
                 if stored != {d["sha256"] for d in bundle["documents"]}:
                     raise SystemExit(f"{case_id}: the coded bundle and the text store list different documents; "
                                      "recode the case before building (a filing was added or removed)")
@@ -163,7 +168,7 @@ def build(release_id: str, *, data_root: Path = DATA, text_root: Optional[Path] 
             for name in ("coder_A", "coder_B"):       # each coder's own bundle, for the disputed tier; absent in an adjudicated build
                 coder_file = (coders_root / name / f"{case_id}.json") if coders_root else None
                 if coder_file and coder_file.is_file():
-                    coded[name] = json.loads(coder_file.read_text(encoding="utf-8"))
+                    coded[name] = json.loads(coder_file.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
             doc = O.relate(O.observe(case_id, text_root), bundle, text_root, coded if len(coded) == 2 else None)
             unsound = O.check(doc, text_root, bundle)
             if unsound:
@@ -281,9 +286,9 @@ def nquads(release_id: str, *, data_root: Path = DATA, out: Optional[Path] = Non
     import rdflib
 
     root = data_root / release_id
-    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     report = root / "report.json"
-    models = json.loads(report.read_text(encoding="utf-8")).get("models") if report.is_file() else None
+    models = json.loads(report.read_text(encoding="utf-8"), parse_constant=_reject_json_constant).get("models") if report.is_file() else None
     ds = rdflib.Dataset()
     release_graph(manifest, ds, models=models, select=select)
     for c in manifest["cases"]:
@@ -389,11 +394,11 @@ def privacy_scan(release_id: str, text_root: Path, *, data_root: Path = DATA) ->
     texts = {p: p.read_text(encoding="utf-8", errors="replace") for p in files}
     lowered = {p: t.lower() for p, t in texts.items()}
     hits, checked_terms, checked_quotes = [], 0, 0
-    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     for case in sorted(c["case_id"] for c in manifest["cases"]):
         deny_path, quote_path = text_root / case / "deny.json", text_root / case / "quotes.json"
-        deny = json.loads(deny_path.read_text(encoding="utf-8")) if deny_path.is_file() else []
-        quotes = json.loads(quote_path.read_text(encoding="utf-8")) if quote_path.is_file() else {}
+        deny = json.loads(deny_path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant) if deny_path.is_file() else []
+        quotes = json.loads(quote_path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant) if quote_path.is_file() else {}
         for term in deny:
             checked_terms += 1
             pat = re.compile(r"\b" + re.escape(term.lower()) + r"\b")
@@ -408,7 +413,7 @@ def privacy_scan(release_id: str, text_root: Path, *, data_root: Path = DATA) ->
     if ledger.is_file():
         low = ledger.read_text(encoding="utf-8", errors="replace").lower()
         for folder in sorted(p for p in text_root.iterdir() if (p / "deny.json").is_file()) if text_root.is_dir() else []:
-            for term in json.loads((folder / "deny.json").read_text(encoding="utf-8")):
+            for term in json.loads((folder / "deny.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant):
                 if len(term) > 3 and re.search(r"\b" + re.escape(term.lower()) + r"\b", low):
                     hits.append({"case": folder.name, "kind": "deny", "file": "ontology/PACER/BULK_FOLDER/pacer_cost.csv"})
 
@@ -416,7 +421,7 @@ def privacy_scan(release_id: str, text_root: Path, *, data_root: Path = DATA) ->
     words = {ph.lower() for phrases in FEATURES.values() for ph in phrases}
     open_values = 0
     for path in sorted((root / "cases").glob("*.json")):
-        bundle = json.loads(path.read_text(encoding="utf-8"))
+        bundle = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         machine = str((bundle.get("coding") or {}).get("note", "")).startswith("machine resolution")
         if not (machine or bundle.get("no_agreed_acts")):    # a no-agreed-acts bundle has no coding block but still lists documents
             continue
@@ -438,7 +443,7 @@ def privacy_scan(release_id: str, text_root: Path, *, data_root: Path = DATA) ->
     from state_machines.observations.observe import FEATURES as OBSERVED_FEATURES, listed_platform, listed_service_term
     phrases = {(cls, ph) for cls, group in OBSERVED_FEATURES.items() for ph in group}
     for path in sorted((root / "observations").glob("*.json")):      # observation files: listed names and phrases only
-        doc = json.loads(path.read_text(encoding="utf-8"))
+        doc = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         for o in doc["observations"]:
             open_values += 1
             ok = listed_platform(o) if o["kind"] == "platform" else listed_service_term(o) if o["kind"] == "service_description" else (o["feature_class"], o["feature_term"]) in phrases

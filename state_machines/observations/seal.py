@@ -29,6 +29,11 @@ import sys
 from pathlib import Path
 from typing import Optional, Sequence
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 SEAL_VERSION = "seal-1.0"
 HASH_FIELD = "sha256"
 _FORBIDDEN = ("caselinker_oxigraph",)
@@ -61,7 +66,7 @@ def verify_manifest(manifest: dict) -> str:
 
 def load_config(path: Path) -> dict:
     """The seal config. A blank committed config is refused, so it cannot seal anything."""
-    cfg = json.loads(path.read_text(encoding="utf-8"))
+    cfg = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     missing = [key for key in ("seed", "held_out_size", "gold_frame_size") if cfg.get(key) is None]
     if missing or not cfg.get("corpus_ids"):
         detail = ", ".join(missing) if missing else "corpus_ids"
