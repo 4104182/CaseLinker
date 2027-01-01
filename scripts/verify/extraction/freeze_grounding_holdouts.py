@@ -17,6 +17,11 @@ import sqlite3
 import sys
 from pathlib import Path
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 ROOT = Path(__file__).resolve().parents[3]
 OUT = Path(__file__).resolve().parent
 SEED = 20261022
@@ -48,7 +53,7 @@ def _prior_ids() -> set[str]:
     for p in PRIOR:
         if not p.is_file():
             continue
-        data = json.loads(p.read_text())
+        data = json.loads(p.read_text(), parse_constant=_reject_json_constant)
         for row in data.get("pairs") or []:
             if row.get("pair_id"):
                 ids.add(row["pair_id"])
@@ -58,10 +63,10 @@ def _prior_ids() -> set[str]:
 def _case_text(raw) -> str:
     if isinstance(raw, str) and raw:
         try:
-            blob = json.loads(raw)
+            blob = json.loads(raw, parse_constant=_reject_json_constant)
             if isinstance(blob, dict):
                 return blob.get("case_text") or blob.get("text") or ""
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, ValueError):
             return ""
     return ""
 
@@ -80,7 +85,7 @@ def main() -> int:
     loc_cands = []
     ag_cands = []
     for r in rows:
-        feats = json.loads(r["extracted_features"])
+        feats = json.loads(r["extracted_features"], parse_constant=_reject_json_constant)
         text = _case_text(r["raw_data"])
         locs = feats.get("locations") or []
         if isinstance(locs, list) and locs and not lg.is_international_source(r["source"]):

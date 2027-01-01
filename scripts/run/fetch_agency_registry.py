@@ -21,6 +21,11 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 SIGNUP_URL = "https://api.data.gov/signup/"
 STATES = [
     "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI",
@@ -60,7 +65,7 @@ def fetch_state(st: str, key: str, *, mode: str, retries: int = 8) -> dict:
             req = urllib.request.Request(url, headers={"User-Agent": "CaseLinker/1.0"})
             with urllib.request.urlopen(req, timeout=90) as resp:
                 raw = resp.read()
-            data = json.loads(raw.decode("utf-8"))
+            data = json.loads(raw.decode("utf-8"), parse_constant=_reject_json_constant)
             if not isinstance(data, dict):
                 raise ValueError(f"{st}: expected object, got {type(data)}")
             return data

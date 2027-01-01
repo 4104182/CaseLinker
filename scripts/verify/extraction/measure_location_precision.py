@@ -20,6 +20,11 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 ROOT = Path(__file__).resolve().parents[3]
 OUT = Path(__file__).resolve().parent
 SAMPLE_PATH = OUT / "location_precision_sample.json"
@@ -118,7 +123,7 @@ def main() -> int:
         print(f"Missing {SAMPLE_PATH}; run freeze_location_sample.py first", file=sys.stderr)
         return 1
     lg = _load_lg()
-    sample = json.loads(SAMPLE_PATH.read_text())["pairs"]
+    sample = json.loads(SAMPLE_PATH.read_text(), parse_constant=_reject_json_constant)["pairs"]
 
     # Clear demotions for baseline measure
     POLICY_PATH.write_text(

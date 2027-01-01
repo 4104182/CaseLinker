@@ -25,6 +25,11 @@ import sys
 import time
 from pathlib import Path
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO = Path(__file__).resolve().parents[2]
 
 import caselinker.processing.field_assertions.people_mask as people_mask  # noqa: E402
@@ -35,7 +40,7 @@ def text_sha256(text: str) -> str:
 
 
 def case_text(raw) -> str:
-    raw = json.loads(raw) if isinstance(raw, str) else (raw or {})
+    raw = json.loads(raw, parse_constant=_reject_json_constant) if isinstance(raw, str) else (raw or {})
     return (raw or {}).get("case_text") or ""
 
 
@@ -54,7 +59,7 @@ def main() -> None:
     out = Path(args.out)
     done = set()
     if out.exists():
-        done = {json.loads(line)["case_id"] for line in out.read_text().splitlines() if line.strip()}
+        done = {json.loads(line, parse_constant=_reject_json_constant)["case_id"] for line in out.read_text().splitlines() if line.strip()}
 
     db = sqlite3.connect(args.sqlite)
     where = "WHERE extracted_features LIKE '%\"perpetrator_admissions\": [{%'" if args.ids_with_admissions else ""

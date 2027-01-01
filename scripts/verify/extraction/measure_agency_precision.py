@@ -11,6 +11,11 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 ROOT = Path(__file__).resolve().parents[3]
 OUT = Path(__file__).resolve().parent
 TRAIN_PATH = OUT / "agency_precision_sample.json"
@@ -107,7 +112,7 @@ def corpus_status_counts(ag) -> Counter:
     ungrounded_reasons: Counter = Counter()
     oor_examples: Counter = Counter()
     for r in rows:
-        feats = json.loads(r["extracted_features"])
+        feats = json.loads(r["extracted_features"], parse_constant=_reject_json_constant)
         agencies = feats.get("agencies_involved") or []
         if not isinstance(agencies, list) or not agencies:
             continue
@@ -137,7 +142,7 @@ def main() -> int:
         print(f"Missing {TRAIN_PATH}", file=sys.stderr)
         return 1
     ag = _load()
-    train = json.loads(TRAIN_PATH.read_text())["pairs"]
+    train = json.loads(TRAIN_PATH.read_text(), parse_constant=_reject_json_constant)["pairs"]
     judged = reground_sample(ag, train)
     JUDGE_PATH.write_text(json.dumps({"pairs": judged}, indent=2))
     train_scored = [p for p in judged if p["judgment"] in ("right", "wrong")]
@@ -173,7 +178,7 @@ def main() -> int:
         )
 
     if HOLDOUT_PATH.is_file():
-        hold = json.loads(HOLDOUT_PATH.read_text())["pairs"]
+        hold = json.loads(HOLDOUT_PATH.read_text(), parse_constant=_reject_json_constant)["pairs"]
         hold_j = reground_sample(ag, hold)
         hold_scored = [p for p in hold_j if p["judgment"] in ("right", "wrong")]
         hs = score(hold_scored)

@@ -25,6 +25,11 @@ from manifest import (
     write_manifest,
 )
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 CORPUS_PIN_SCHEMA = "caselinker.claim_corpus_pin.v1"
 DRIFT_SCHEMA = "caselinker.claim_drift.v1"
 VOLATILE_CASE_COLUMNS = frozenset({"created_at", "updated_at"})
@@ -276,7 +281,7 @@ def emit_claim_snapshot(
 
 
 def _load_json(path: Path) -> Any:
-    return json.loads(path.read_text(encoding="utf-8"))
+    return json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
 
 
 def load_pinned_snapshot(manifest_path: Path) -> dict[str, Any]:

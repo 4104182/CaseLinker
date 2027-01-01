@@ -25,6 +25,11 @@ import sqlite3
 import sys
 from pathlib import Path
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "run"))
 
@@ -139,7 +144,7 @@ class CorpusParser:
             end = _scan_string(self.buf, self.pos)
             if end is None:
                 return False
-            self.table = json.loads(self.buf[self.pos : end])
+            self.table = json.loads(self.buf[self.pos : end], parse_constant=_reject_json_constant)
             self.pos = end
             self.state = "colon"
             return True
@@ -168,7 +173,7 @@ class CorpusParser:
         end = _scan_object(self.buf, self.pos)
         if end is None:
             return False
-        row = json.loads(self.buf[self.pos : end])
+        row = json.loads(self.buf[self.pos : end], parse_constant=_reject_json_constant)
         if not isinstance(row, dict):
             raise ValueError(f"{self.table} row must be an object")
         self.pos = end

@@ -20,6 +20,11 @@ import urllib.error
 import urllib.request
 
 
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -47,8 +52,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     try:
-        body = json.loads(raw) if raw else {}
-    except json.JSONDecodeError:
+        body = json.loads(raw, parse_constant=_reject_json_constant) if raw else {}
+    except (json.JSONDecodeError, ValueError):
         print(raw[:500], file=sys.stderr)
         return 1
 

@@ -90,7 +90,7 @@ class TestC1AstSecurityGuards(unittest.TestCase):
     def test_all_src_mcp_collector_files_require_json_parse_constant(self):
         violations = []
         files = []
-        for root_name in ("src", "caselinker_mcp", "collector", "run"):
+        for root_name in ("src", "caselinker_mcp", "collector", "run", "scripts"):
             files.extend(sorted((REPO_ROOT / root_name).rglob("*.py")))
         for path in files:
             rel = path.relative_to(REPO_ROOT).as_posix()

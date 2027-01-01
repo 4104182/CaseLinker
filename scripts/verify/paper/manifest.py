@@ -20,6 +20,11 @@ from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import Final
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 SCHEMA_VERSION: Final = "1.0"
 SCHEMA_ID: Final = "https://caselinker.org/schemas/snapshot-manifest-v1.schema.json"
 SHA256_PATTERN: Final = re.compile(r"^[0-9a-f]{64}$")
@@ -247,8 +252,8 @@ def _component_from_spec(value: object, *, root: Path, index: int) -> ComponentR
 
 def _load_json(path: Path) -> object:
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
         raise ManifestError(f"could not read valid UTF-8 JSON from {path}: {exc}") from exc
 
 

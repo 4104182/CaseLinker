@@ -32,6 +32,11 @@ from pathlib import Path
 import psycopg2
 import psycopg2.extras
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO = Path(__file__).resolve().parents[3]
 BASELINE = REPO / "caselinker_v25_baseline.db"
 SAMPLE_IDS = Path(__file__).with_name("phase3_paired_sample_ids.txt")
@@ -194,7 +199,7 @@ def loads(raw):
         return None
     if isinstance(raw, (dict, list)):
         return raw
-    return json.loads(raw)
+    return json.loads(raw, parse_constant=_reject_json_constant)
 
 
 def ages_of(features) -> dict[str, list[str]]:

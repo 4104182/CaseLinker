@@ -13,6 +13,11 @@ from typing import Any, Callable
 
 from claims_registry import Claim
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "scripts" / "verify"))
 
@@ -114,8 +119,8 @@ def _feature_leaf_count(conn: sqlite3.Connection) -> int:
         if not ef:
             continue
         try:
-            data = json.loads(ef)
-        except json.JSONDecodeError:
+            data = json.loads(ef, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, ValueError):
             continue
 
         def walk(o: Any) -> None:
@@ -200,7 +205,7 @@ def _pacer_release_cases(root: Path) -> int:
         rd = release_dir()
         if rd is None:
             return 0
-        return len(json.loads((rd / "manifest.json").read_text(encoding="utf-8"))["cases"])
+        return len(json.loads((rd / "manifest.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)["cases"])
     except Exception:
         return 0
 
@@ -241,7 +246,7 @@ def verify_claim(claim: Claim, ctx: VerifyContext) -> VerifyResult:
         for (ef,) in conn.execute("SELECT extracted_features FROM cases"):
             if not ef:
                 continue
-            d = json.loads(ef)
+            d = json.loads(ef, parse_constant=_reject_json_constant)
             for a in d.get("agencies_involved") or []:
                 if a:
                     ag.add(str(a).strip().lower())
@@ -260,7 +265,7 @@ def verify_claim(claim: Claim, ctx: VerifyContext) -> VerifyResult:
         for (p,) in conn.execute("SELECT platforms_used FROM cases"):
             if not p:
                 continue
-            for x in json.loads(p):
+            for x in json.loads(p, parse_constant=_reject_json_constant):
                 plats.add(str(x))
         obs = str(len(plats))
         return VerifyResult(claim.id, "pass" if len(plats) >= 30 else "fail", f"distinct platform labels={len(plats)}", obs, ">=30", "platforms_used")
@@ -280,7 +285,7 @@ def verify_claim(claim: Claim, ctx: VerifyContext) -> VerifyResult:
         for (ef,) in conn.execute("SELECT extracted_features FROM cases"):
             if not ef:
                 continue
-            for a in json.loads(ef).get("agencies_involved") or []:
+            for a in json.loads(ef, parse_constant=_reject_json_constant).get("agencies_involved") or []:
                 variants.add(str(a).strip())
         obs = str(len(variants))
         status = "pass" if abs(len(variants) - 3796) <= 50 else "warn"
@@ -468,8 +473,8 @@ def verify_all(claims: list[Claim], ctx: VerifyContext) -> list[VerifyResult]:
 
 
 def load_platform_affordance_evidence(root: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    cand = json.loads((root / "ontology/platform_affordance_evidence/candidates.json").read_text(encoding="utf-8"))
-    ev = json.loads((root / "ontology/platform_affordance_evidence/platform_affordance_evidence.json").read_text(encoding="utf-8"))
+    cand = json.loads((root / "ontology/platform_affordance_evidence/candidates.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+    ev = json.loads((root / "ontology/platform_affordance_evidence/platform_affordance_evidence.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     records = ev["records"]
     return cand, records
 

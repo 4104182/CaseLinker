@@ -35,6 +35,11 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Dict, Set
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO = Path(__file__).resolve().parents[2]
 
 import caselinker.processing.field_assertions.people_mask as PK  # noqa: E402
@@ -44,8 +49,8 @@ def case_people(db: sqlite3.Connection) -> Dict[str, Set[str]]:
     """case_id -> full names of people in that release (in memory only)."""
     out: Dict[str, Set[str]] = {}
     for cid, fj, rd in db.execute("SELECT id, extracted_features, raw_data FROM cases"):
-        feats = json.loads(fj or "{}") or {}
-        text = (json.loads(rd or "{}") or {}).get("case_text") or ""
+        feats = json.loads(fj or "{}", parse_constant=_reject_json_constant) or {}
+        text = (json.loads(rd or "{}", parse_constant=_reject_json_constant) or {}).get("case_text") or ""
         spans = PK.spans_for(feats, text)
         grounded = [g.get(k) for key in ("location_grounds", "agency_grounds") for g in feats.get(key) or []
                     if isinstance(g, dict) and g.get("status") == "grounded" for k in ("mention", "entity_name")]
@@ -72,7 +77,7 @@ def held_person_values(db: sqlite3.Connection, people: Dict[str, Set[str]]) -> S
         names = people.get(cid)
         if not names:
             continue
-        feats = json.loads(fj or "{}") or {}
+        feats = json.loads(fj or "{}", parse_constant=_reject_json_constant) or {}
         for key in ("locations", "organizations", "agencies_involved"):
             for v in feats.get(key) or []:
                 if isinstance(v, str) and PK._norm_name(v) in names:
@@ -179,7 +184,7 @@ def scan_graphs(people: Dict[str, Set[str]], report: Counter) -> None:
 
 def scan_stored(db: sqlite3.Connection, people: Dict[str, Set[str]], report: Counter) -> None:
     for (ex,) in db.execute("SELECT extras_json FROM field_assertions WHERE extras_json LIKE '%entity%' OR extras_json LIKE '%sentence_subject%'"):
-        extras = json.loads(ex or "{}") or {}
+        extras = json.loads(ex or "{}", parse_constant=_reject_json_constant) or {}
         raw = any(k in extras for k in ("defendant_entity", "sentence_subject")) or bool(
             PK._is_name(str(extras.get("entity") or "")) and len(str(extras.get("entity")).split()) >= 2)
         if raw:
@@ -192,7 +197,7 @@ def scan_stored(db: sqlite3.Connection, people: Dict[str, Set[str]], report: Cou
         names = people.get(cid)
         if not names:
             continue
-        feats = json.loads(fj or "{}") or {}
+        feats = json.loads(fj or "{}", parse_constant=_reject_json_constant) or {}
         blob = json.dumps({k: feats.get(k) for k in keys} | {"ner": (feats.get("ml_features") or {}).get("ner_entities")})
         report["stored entity lists: cases"] += 1
         if _pattern(names).search(blob):

@@ -23,6 +23,11 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DB = REPO_ROOT / "caselinker.db"
 
@@ -145,7 +150,7 @@ def j(x: Any) -> Any:
     if isinstance(x, (dict, list)):
         return x
     try:
-        return json.loads(x)
+        return json.loads(x, parse_constant=_reject_json_constant)
     except Exception:
         return None
 
