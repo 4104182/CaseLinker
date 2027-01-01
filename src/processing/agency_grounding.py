@@ -19,6 +19,12 @@ from typing import Any, Dict, List, Optional
 
 from caselinker.resources import packaged_dir
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 ROOT = Path(__file__).resolve().parents[2]
 REG_DIR = Path(
     os.environ.get("CASELINKER_AGENCY_REGISTRY_DIR", "")
@@ -126,8 +132,8 @@ def require_agency_registry(reg_dir: Path | None = None) -> dict:
             "Run scripts/run/fetch_agency_registry.sh"
         )
     try:
-        meta = json.loads(man.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
+        meta = json.loads(man.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+    except (json.JSONDecodeError, ValueError) as exc:
         raise AgencyRegistryError(f"Invalid agency MANIFEST: {exc}") from exc
     files = meta.get("files") or {}
     if not files:
@@ -341,7 +347,7 @@ def _load_registry_cached(reg_dir_str: str) -> tuple[dict, dict, str]:
     fed_path = d / "federal_agencies.json"
     federal_by_alias: dict[str, dict] = {}
     if fed_path.is_file():
-        fed = json.loads(fed_path.read_text(encoding="utf-8"))
+        fed = json.loads(fed_path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         for row in fed.get("agencies") or []:
             for alias in [row.get("canonical"), *(row.get("aliases") or [])]:
                 if alias:
@@ -353,7 +359,7 @@ def _load_registry_cached(reg_dir_str: str) -> tuple[dict, dict, str]:
             break
     cde_by_state: dict[str, dict[str, list[dict]]] = {}
     if snap_name:
-        snap = json.loads((d / snap_name).read_text(encoding="utf-8"))
+        snap = json.loads((d / snap_name).read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         for ag in snap.get("agencies") or []:
             st = (ag.get("state_abbr") or "").upper()
             key = _norm_key(ag.get("agency_name") or "")

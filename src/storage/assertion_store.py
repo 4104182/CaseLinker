@@ -15,6 +15,12 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, List, Optional, Sequence
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 REVIEW_STATUSES = ("needs_review", "disagreement", "partial")
 
 
@@ -182,8 +188,8 @@ def _open_review_mentions(cursor: Any, case_id: str, field: str, dialect: str) -
     for row in cursor.fetchall():
         raw = row["detail_json"] if isinstance(row, dict) else row[0]
         try:
-            item = json.loads(raw or "{}")
-        except json.JSONDecodeError:
+            item = json.loads(raw or "{}", parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, ValueError):
             continue
         if isinstance(item, dict):
             keys.add(_review_mention_key(item))
@@ -208,8 +214,8 @@ def _close_stale_review_mentions(
         row_id = row["id"] if isinstance(row, dict) else row[0]
         raw = row["detail_json"] if isinstance(row, dict) else row[1]
         try:
-            item = json.loads(raw or "{}")
-        except json.JSONDecodeError:
+            item = json.loads(raw or "{}", parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, ValueError):
             item = {}
         key = _review_mention_key(item) if isinstance(item, dict) else _dumps(item)
         if key in keep_keys:
@@ -305,8 +311,8 @@ def load_assertions(cursor: Any, case_id: str, *, run_id: Optional[str] = None,
     cursor.execute(sql + " ORDER BY id", params)
     out = []
     for r in _rows(cursor):
-        r["value"] = json.loads(r.pop("value_json"))
-        r["extras"] = json.loads(r.pop("extras_json") or "{}")
+        r["value"] = json.loads(r.pop("value_json"), parse_constant=_reject_json_constant)
+        r["extras"] = json.loads(r.pop("extras_json") or "{}", parse_constant=_reject_json_constant)
         out.append(r)
     return out
 
@@ -331,9 +337,9 @@ def latest_resolutions(cursor: Any, case_id: str, *, field: Optional[str] = None
             "rule_id": r["rule_id"],
             "rule_set_version": r["rule_set_version"],
             "run_id": r["run_id"],
-            "final_value": json.loads(r["final_json"] or "null"),
-            "winning_assertion_ids": json.loads(r["winning_assertion_ids"] or "[]"),
-            "disagreement": json.loads(r["disagreement_json"] or "{}"),
+            "final_value": json.loads(r["final_json"] or "null", parse_constant=_reject_json_constant),
+            "winning_assertion_ids": json.loads(r["winning_assertion_ids"] or "[]", parse_constant=_reject_json_constant),
+            "disagreement": json.loads(r["disagreement_json"] or "{}", parse_constant=_reject_json_constant),
             "resolved_at": str(r["created_at"]),
         }
     return out
@@ -402,8 +408,8 @@ def read_disagreements(cursor: Any, *, field: Optional[str] = None, status: Opti
             "status": r["status"],
             "rule_id": r["rule_id"],
             "rule_set_version": r["rule_set_version"],
-            "final_value": json.loads(r["final_json"] or "null"),
-            "disagreement": json.loads(r["disagreement_json"] or "{}"),
+            "final_value": json.loads(r["final_json"] or "null", parse_constant=_reject_json_constant),
+            "disagreement": json.loads(r["disagreement_json"] or "{}", parse_constant=_reject_json_constant),
         })
     cursor.execute(
         f"""SELECT r.field, r.status, COUNT(*) FROM field_resolutions r WHERE r.id IN ({latest})

@@ -24,6 +24,12 @@ from caselinker.storage.fingerprint_store import ( apply_fingerprint_schema, bac
 from caselinker.storage.provenance import ( insert_extraction_run, latest_version_id_for_url, load_provenance_sidecar, new_run_id, persist_models, persist_sidecar_rows, utcnow, )
 
 
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
+
 @dataclass(frozen=True)
 class Dialect:
     """The SQL that SQLite and Postgres write differently."""
@@ -59,15 +65,15 @@ def _loads(text: str) -> Any:
         import orjson
         return orjson.loads(text)
     except ImportError:
-        return json.loads(text)
+        return json.loads(text, parse_constant=_reject_json_constant)
 
 
 def _parse_json_columns(case: Dict[str, Any]) -> None:
     for column in _JSON_COLUMNS:
         if case.get(column):
             try:
-                case[column] = json.loads(case[column])
-            except (json.JSONDecodeError, TypeError):
+                case[column] = json.loads(case[column], parse_constant=_reject_json_constant)
+            except (json.JSONDecodeError, TypeError, ValueError):
                 pass   # keep the stored value
 
 
@@ -75,8 +81,8 @@ def _parsed(value: Any, kind: type) -> Any:
     """A stored JSON value as ``kind``, or an empty one."""
     if isinstance(value, str):
         try:
-            value = json.loads(value)
-        except (json.JSONDecodeError, TypeError):
+            value = json.loads(value, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, TypeError, ValueError):
             return kind()
     return value if isinstance(value, kind) else kind()
 
@@ -617,7 +623,7 @@ class CaseStorageBase:
                 stored = case["prosecution_outcomes"][0]
                 case["prosecution_outcome"] = {
                     "booking_status": stored.get("status"),
-                    "charges": json.loads(stored["charges"]) if stored.get("charges") else [],
+                    "charges": json.loads(stored["charges"], parse_constant=_reject_json_constant) if stored.get("charges") else [],
                     "jail": None,
                     "sentences": _parsed(stored.get("sentences"), list),
                 }

@@ -14,6 +14,12 @@ from datetime import datetime
 from caselinker.processing.pattern.platform_kinds import is_generic_platform_tag
 
 
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
+
 def match_custom_tag(case_text: str, tag: str) -> bool:
     """
     Check if a custom tag matches in case text.
@@ -96,7 +102,7 @@ def _case_matches_tag(case: Dict[str, Any], tag: str, category: str) -> bool:
             severity = case.get('severity_indicators', [])
             if isinstance(severity, str):
                 try:
-                    severity = json.loads(severity)
+                    severity = json.loads(severity, parse_constant=_reject_json_constant)
                 except:
                     severity = []
             if not isinstance(severity, list):
@@ -430,7 +436,7 @@ def _ensure_comparison_values(case: Dict[str, Any]) -> Dict[str, Any]:
     comp = case.get("comparison_values")
     if isinstance(comp, str):
         try:
-            comp = json.loads(comp)
+            comp = json.loads(comp, parse_constant=_reject_json_constant)
         except Exception:
             comp = {}
     if not isinstance(comp, dict) or not comp:
@@ -444,7 +450,7 @@ def _ensure_comparison_values(case: Dict[str, Any]) -> Dict[str, Any]:
         agencies = case.get("agencies_involved") or []
         if isinstance(agencies, str):
             try:
-                agencies = json.loads(agencies)
+                agencies = json.loads(agencies, parse_constant=_reject_json_constant)
             except Exception:
                 agencies = []
         rel = case.get("relationship_to_victim")
@@ -693,7 +699,7 @@ def analyze_group_characteristics(group_cases: List[Dict[str, Any]]) -> Dict[str
         platforms = case.get('platforms_used', [])
         if isinstance(platforms, str):
             try:
-                platforms = json.loads(platforms)
+                platforms = json.loads(platforms, parse_constant=_reject_json_constant)
             except:
                 platforms = []
         if isinstance(platforms, list):
@@ -702,7 +708,7 @@ def analyze_group_characteristics(group_cases: List[Dict[str, Any]]) -> Dict[str
         topics = case.get('case_topics', [])
         if isinstance(topics, str):
             try:
-                topics = json.loads(topics)
+                topics = json.loads(topics, parse_constant=_reject_json_constant)
             except:
                 topics = []
         if isinstance(topics, list):
@@ -719,7 +725,7 @@ def analyze_group_characteristics(group_cases: List[Dict[str, Any]]) -> Dict[str
         severity = case.get('severity_indicators', [])
         if isinstance(severity, str):
             try:
-                severity = json.loads(severity)
+                severity = json.loads(severity, parse_constant=_reject_json_constant)
             except:
                 severity = []
         if isinstance(severity, list):
@@ -836,7 +842,7 @@ def find_online_only_cases(all_cases: List[Dict[str, Any]]) -> List[Dict[str, An
         topics = case.get('case_topics', [])
         if isinstance(topics, str):
             try:
-                topics = json.loads(topics)
+                topics = json.loads(topics, parse_constant=_reject_json_constant)
             except:
                 topics = []
         if not isinstance(topics, list):
@@ -867,7 +873,7 @@ def find_possession_cases(all_cases: List[Dict[str, Any]]) -> List[Dict[str, Any
         topics = case.get('case_topics', [])
         if isinstance(topics, str):
             try:
-                topics = json.loads(topics)
+                topics = json.loads(topics, parse_constant=_reject_json_constant)
             except:
                 topics = []
         if not isinstance(topics, list):
@@ -944,7 +950,7 @@ def find_severe_cases(all_cases: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         severity = case.get('severity_indicators', [])
         if isinstance(severity, str):
             try:
-                severity = json.loads(severity)
+                severity = json.loads(severity, parse_constant=_reject_json_constant)
             except:
                 severity = []
         if not isinstance(severity, list):
@@ -1419,7 +1425,7 @@ def triage_cases(all_cases: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         severity = case.get('severity_indicators') or []
         if isinstance(severity, str):
             try:
-                severity = json.loads(severity)
+                severity = json.loads(severity, parse_constant=_reject_json_constant)
             except:
                 severity = []
         if not isinstance(severity, (list, tuple)):
@@ -1458,7 +1464,7 @@ def triage_cases(all_cases: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         evidence = case.get('evidence_volume') or {}
         if isinstance(evidence, str):
             try:
-                evidence = json.loads(evidence)
+                evidence = json.loads(evidence, parse_constant=_reject_json_constant)
             except:
                 evidence = {}
         if not isinstance(evidence, dict):
@@ -1503,7 +1509,7 @@ def triage_cases(all_cases: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         case_topics = case.get('case_topics') or []
         if isinstance(case_topics, str):
             try:
-                case_topics = json.loads(case_topics)
+                case_topics = json.loads(case_topics, parse_constant=_reject_json_constant)
             except:
                 case_topics = []
         if not isinstance(case_topics, list):
@@ -1526,7 +1532,7 @@ def triage_cases(all_cases: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         severity_phrases = case.get('severity_phrases') or []
         if isinstance(severity_phrases, str):
             try:
-                severity_phrases = json.loads(severity_phrases)
+                severity_phrases = json.loads(severity_phrases, parse_constant=_reject_json_constant)
             except:
                 severity_phrases = []
         if not isinstance(severity_phrases, (list, tuple)):
@@ -1606,7 +1612,7 @@ def generate_automated_insights(all_cases: List[Dict[str, Any]]) -> Dict[str, An
         for key in ['platforms_used', 'severity_indicators', 'case_topics', 'agencies_involved']:
             if isinstance(case.get(key), str):
                 try:
-                    case[key] = json.loads(case[key])
+                    case[key] = json.loads(case[key], parse_constant=_reject_json_constant)
                 except:
                     case[key] = []
     
@@ -1874,7 +1880,7 @@ def run_automated_analysis(all_cases: List[Dict[str, Any]]) -> Dict[str, Any]:
             case_text = case.get('raw_data', {}).get('case_text', '') if isinstance(case.get('raw_data'), dict) else ''
         if not case_text and isinstance(case.get('raw_data'), str):
             try:
-                raw_data = json.loads(case['raw_data'])
+                raw_data = json.loads(case['raw_data'], parse_constant=_reject_json_constant)
                 case_text = raw_data.get('case_text', '')
             except Exception:
                 pass

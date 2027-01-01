@@ -38,6 +38,12 @@ from typing import Any, Dict, List, Optional
 from caselinker.resources import packaged_dir
 from caselinker.sources import federal_labels, international_labels, states
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 ROOT = Path(__file__).resolve().parents[2]
 GAZ_DIR = Path(
     os.environ.get("CASELINKER_GAZETTEER_DIR", "")
@@ -57,8 +63,8 @@ def demoted_hint_sources() -> frozenset[str]:
     if not _HINT_POLICY_PATH.is_file():
         return frozenset()
     try:
-        data = json.loads(_HINT_POLICY_PATH.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
+        data = json.loads(_HINT_POLICY_PATH.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+    except (json.JSONDecodeError, ValueError):
         return frozenset()
     return frozenset(data.get("demoted_hint_sources") or [])
 
@@ -307,8 +313,8 @@ def require_gazetteer(gaz_dir: Path | None = None) -> dict:
             "Run scripts/run/fetch_gazetteer.sh or restore data/gazetteer/."
         )
     try:
-        meta = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
+        meta = json.loads(manifest_path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+    except (json.JSONDecodeError, ValueError) as exc:
         raise GazetteerError(f"Invalid gazetteer MANIFEST: {exc}") from exc
     files = meta.get("files") or {}
     if not files:
@@ -1023,16 +1029,16 @@ def load_corpus_locations(db_path: Path) -> list[dict]:
     out = []
     for r in rows:
         try:
-            feats = json.loads(r["extracted_features"])
-        except (json.JSONDecodeError, TypeError):
+            feats = json.loads(r["extracted_features"], parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, TypeError, ValueError):
             continue
         if not isinstance(feats, dict):
             continue
         parsed = feats.get("locations") or []
         if isinstance(parsed, str):
             try:
-                parsed = json.loads(parsed)
-            except json.JSONDecodeError:
+                parsed = json.loads(parsed, parse_constant=_reject_json_constant)
+            except (json.JSONDecodeError, ValueError):
                 parsed = [parsed]
         if not isinstance(parsed, list):
             continue
@@ -1040,7 +1046,7 @@ def load_corpus_locations(db_path: Path) -> list[dict]:
         raw = r["raw_data"]
         if isinstance(raw, str) and raw:
             try:
-                blob = json.loads(raw)
+                blob = json.loads(raw, parse_constant=_reject_json_constant)
                 if isinstance(blob, dict):
                     text = (
                         blob.get("case_text")
@@ -1050,7 +1056,7 @@ def load_corpus_locations(db_path: Path) -> list[dict]:
                     )
                 else:
                     text = raw[:8000]
-            except json.JSONDecodeError:
+            except (json.JSONDecodeError, ValueError):
                 text = raw[:8000]
         clean = [str(x).strip() for x in parsed if x and str(x).strip()]
         if not clean:
