@@ -31,7 +31,7 @@ def run(model: str, cases, out: Path) -> dict:
         if target.is_file():
             continue
         bundle, quotes, log = C.code_case(case_id, "model:" + model, BENCH, cache)
-        target.write_text(json.dumps(bundle, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        target.write_text(json.dumps(bundle, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
         (d / f"{case_id}.log").write_text("\n".join(log) + "\n", encoding="utf-8")
     spec = C.candidate_spec(model)
     db = sqlite3.connect(str(C.CACHE))
@@ -59,8 +59,8 @@ def main(argv=None) -> int:
     for m in a.models:
         r = run(m, dev, a.out)
         results.append(r)
-        print(json.dumps(r), flush=True)
-    (a.out / "selection.json").write_text(json.dumps({"cases": dev, "results": results}, indent=1) + "\n", encoding="utf-8")
+        print(json.dumps(r, allow_nan=False), flush=True)
+    (a.out / "selection.json").write_text(json.dumps({"cases": dev, "results": results}, indent=1, allow_nan=False) + "\n", encoding="utf-8")
     return 0
 
 

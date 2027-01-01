@@ -52,7 +52,7 @@ class DerivationError(ValueError):
 
 
 def bundle_sha256(bundle: dict) -> str:
-    return hashlib.sha256(json.dumps(bundle, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+    return hashlib.sha256(json.dumps(bundle, sort_keys=True, ensure_ascii=False, allow_nan=False).encode("utf-8")).hexdigest()
 
 
 def event_spans(event: dict, admissible: Tuple[str, ...]) -> List[Tuple[date, date]]:
@@ -290,11 +290,11 @@ def derive(bundle: dict, threshold: str = "DIRECT", registry=None) -> Dict[str, 
         "derivation": {"rule_version": RULE_VERSION, "act_policy": POLICY_ID, "threshold": threshold,
                        "date_order_pairs": len(dated),
                        "capability_registry_loaded": bool(registry.data.get("platforms")),
-                       "capability_registry_sha256": hashlib.sha256(json.dumps(registry.data, sort_keys=True, default=str).encode()).hexdigest(),
+                       "capability_registry_sha256": hashlib.sha256(json.dumps(registry.data, sort_keys=True, default=str, allow_nan=False).encode()).hexdigest(),
                        "codebook_version": bundle["codebook_version"], "input_sha256": bundle_sha256(bundle)},
         "tracks": tracks_out,
     }
 
 
 def derived_json(bundle: dict, threshold: str = "DIRECT", registry=None) -> str:
-    return json.dumps(derive(bundle, threshold, registry), indent=1, sort_keys=True, ensure_ascii=False) + "\n"
+    return json.dumps(derive(bundle, threshold, registry), indent=1, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n"

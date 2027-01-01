@@ -191,7 +191,7 @@ def to_csv(table: dict) -> str:
 
 def write(root: Path) -> dict:
     table = build(root)
-    (root / "research_table.json").write_text(json.dumps(table, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    (root / "research_table.json").write_text(json.dumps(table, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
     (root / "research_table.csv").write_text(to_csv(table), encoding="utf-8")
     return table
 
@@ -204,11 +204,11 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     root = DATA / a.release_id
     if a.check:
-        same = (json.loads((root / "research_table.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant) == json.loads(json.dumps(build(root), sort_keys=True), parse_constant=_reject_json_constant)
+        same = (json.loads((root / "research_table.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant) == json.loads(json.dumps(build(root), sort_keys=True, allow_nan=False), parse_constant=_reject_json_constant)
                 and (root / "research_table.csv").read_text(encoding="utf-8") == to_csv(build(root)))
         print("research table matches the release files" if same else "research table differs from the release files")
         return 0 if same else 1
-    print(json.dumps(write(root)["totals"], indent=1))
+    print(json.dumps(write(root)["totals"], indent=1, allow_nan=False))
     return 0
 
 

@@ -174,7 +174,7 @@ def build(release_id: str, *, data_root: Path = DATA, text_root: Optional[Path] 
             if unsound:
                 raise SystemExit(f"{case_id}: observations not sound:\n  " + "\n  ".join(unsound[:20]))
             (root / "observations").mkdir(exist_ok=True)
-            (root / "observations" / f"{case_id}.json").write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+            (root / "observations" / f"{case_id}.json").write_text(json.dumps(doc, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
             ob = serialize(observation_graph(bundle, doc))
             (root / "graphs" / f"{case_id}.observations.jsonld").write_text(ob, encoding="utf-8")
             observed = O.summary(doc)
@@ -225,9 +225,9 @@ def build(release_id: str, *, data_root: Path = DATA, text_root: Optional[Path] 
         manifest["frame_drops"] = frame_drops
     if allow_empty_registry:
         manifest["allow_empty_registry"] = True
-    (root / "manifest.json").write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    (root / "manifest.json").write_text(json.dumps(manifest, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
     from state_machines.trajectories.payload import build_payload
-    (root / "lifecycle.json").write_text(json.dumps(build_payload(root, from_bundles=True), sort_keys=True) + "\n",
+    (root / "lifecycle.json").write_text(json.dumps(build_payload(root, from_bundles=True), sort_keys=True, allow_nan=False) + "\n",
                                          encoding="utf-8")
     if observations:      # the case-level research table, from the files just written
         from state_machines.observations.table import write as write_table
@@ -470,7 +470,7 @@ def main(argv=None) -> int:
     if args.cmd == "build":
         m = build(args.release_id, allow_unreviewed=args.allow_unreviewed, mode=args.mode,
                   allow_empty_registry=args.allow_empty_registry)
-        print(json.dumps({"release": m["release_id"], "cases": len(m["cases"]), "review_mode": m["review_mode"]}))
+        print(json.dumps({"release": m["release_id"], "cases": len(m["cases"]), "review_mode": m["review_mode"]}, allow_nan=False))
     else:
         print(nquads(args.release_id, select=args.graphs))
     return 0

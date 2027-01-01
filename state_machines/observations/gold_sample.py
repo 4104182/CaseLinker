@@ -330,7 +330,7 @@ def draw_sha256(sample: dict) -> str:
     """Hash of the drawn list: unit, stratum, inclusion probability. No labels."""
     payload = [{"unit_id": row["unit_id"], "stratum": row["stratum"],
                 "inclusion_probability": row["inclusion_probability"]} for row in sample["rows"]]
-    blob = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    blob = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
     return hashlib.sha256(blob).hexdigest()
 
 
@@ -755,7 +755,7 @@ def write_population(case_ids: Sequence[str], text_root: Path, out: Path, decisi
             case_id, text_root, decisions, observations, decisions_v2, observations_v2))
     out.parent.mkdir(parents=True, exist_ok=True)
     public = [{key: value for key, value in row.items() if key not in {"machine", "machine_v2"}} for row in rows]
-    out.write_text(json.dumps(public, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    out.write_text(json.dumps(public, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
     return len(rows)
 
 
@@ -830,11 +830,11 @@ def write_draw(sample: dict, sheet_dir: Path, record_dir: Path) -> dict:
     record_dir.mkdir(parents=True, exist_ok=True)
     digest = draw_sha256(sample)
     (record_dir / "draw.sha256").write_text(digest + "\n", encoding="utf-8")
-    (record_dir / "draw.json").write_text(json.dumps(sample, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    (record_dir / "draw.json").write_text(json.dumps(sample, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
     sheet = grading_sheet(sample)
-    (sheet_dir / "grading_sheet.json").write_text(json.dumps(sheet, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    (sheet_dir / "grading_sheet.json").write_text(json.dumps(sheet, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
     export_grading_csv(sheet, sheet_dir / "grading_sheet.csv")
-    (record_dir / "key.json").write_text(json.dumps(key_file(sample), indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    (record_dir / "key.json").write_text(json.dumps(key_file(sample), indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
     return {"sha256": digest, "units": len(sample["rows"])}
 
 
@@ -890,7 +890,7 @@ def main(argv=None) -> int:
         return 0
     if args.cmd == "import-csv":
         graded = import_graded_csv(args.csv)
-        args.out.write_text(json.dumps(graded, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        args.out.write_text(json.dumps(graded, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
         print(len(graded["units"]))
         return 0
     sealed = json.loads(args.sealed.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
@@ -900,12 +900,12 @@ def main(argv=None) -> int:
             args.decisions, args.observations, args.decisions_v2, args.observations_v2)
         config = json.loads(args.config.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         sample = draw_sample(population, config, sealed=sealed)
-        print(json.dumps(write_draw(sample, args.sheet_out, args.record_out), indent=1))
+        print(json.dumps(write_draw(sample, args.sheet_out, args.record_out), indent=1, allow_nan=False))
     else:
         graded = json.loads(args.graded.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         key = json.loads(args.key.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         sample = json.loads(args.draw.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
-        print(json.dumps(score_drawn(graded, key, sample, sealed=sealed, replicates=args.replicates, seed=args.seed), indent=1))
+        print(json.dumps(score_drawn(graded, key, sample, sealed=sealed, replicates=args.replicates, seed=args.seed), indent=1, allow_nan=False))
     return 0
 
 

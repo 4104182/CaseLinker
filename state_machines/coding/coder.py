@@ -274,7 +274,7 @@ def unload_model(model: str) -> None:
     import os
     if os.environ.get("CASELINKER_KEEP_MODELS"):     # a cache-only rerun beside a live run must not evict its model
         return
-    body = json.dumps({"model": model, "keep_alive": 0}).encode()
+    body = json.dumps({"model": model, "keep_alive": 0}, allow_nan=False).encode()
     try:
         urllib.request.urlopen(urllib.request.Request(MODELS["runtime"]["base_url"] + "/api/generate", data=body,
                                                       headers={"Content-Type": "application/json"}), timeout=60).read()
@@ -330,13 +330,13 @@ def ask(spec: dict, prompt: str, cache: Cache) -> dict:
     key_parts = [spec["digest"], PROMPT_VERSION, MODELS["options"], numerics, prompt]
     if frames:
         key_parts.append("frames")
-    key = hashlib.sha256(json.dumps(key_parts).encode()).hexdigest()
+    key = hashlib.sha256(json.dumps(key_parts, allow_nan=False).encode()).hexdigest()
     hit = cache.get(key)
     if hit is not None:
         return json.loads(hit, parse_constant=_reject_json_constant)
     wait_for_memory()
     body = request_body(spec, prompt, frames=frames)
-    req = urllib.request.Request(MODELS["runtime"]["base_url"] + "/api/chat", data=json.dumps(body).encode(),
+    req = urllib.request.Request(MODELS["runtime"]["base_url"] + "/api/chat", data=json.dumps(body, allow_nan=False).encode(),
                                  headers={"Content-Type": "application/json"})
     t = time.time()
     with urllib.request.urlopen(req, timeout=900) as r:
@@ -346,7 +346,7 @@ def ask(spec: dict, prompt: str, cache: Cache) -> dict:
         out = json.loads(content, parse_constant=_reject_json_constant)
     except (json.JSONDecodeError, ValueError):
         out = {"frames": [], "unparsed": True} if frames else {"acts": [], "unparsed": True}
-    cache.put(key, spec, json.dumps(out), time.time() - t, raw)
+    cache.put(key, spec, json.dumps(out, allow_nan=False), time.time() - t, raw)
     return out
 
 
@@ -949,7 +949,7 @@ def _write_refusals(text_root: Path, case_id: str, coder: str, rows: List[dict])
     """Rewrite this coder's refusal file. A run with no refusals leaves the file empty."""
     folder = text_root / case_id
     folder.mkdir(parents=True, exist_ok=True)
-    body = "".join(json.dumps(row, sort_keys=True) + "\n" for row in rows)
+    body = "".join(json.dumps(row, sort_keys=True, allow_nan=False) + "\n" for row in rows)
     safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", coder or "coder")
     (folder / f"{safe}.v2_refusals.jsonl").write_text(body, encoding="utf-8")
     stale = folder / "v2_refusals.jsonl"
@@ -1062,7 +1062,7 @@ def code_case(case_id: str, coder: str, text_root: Path, cache: Optional[Cache] 
             totals["caption_snapshot_disagreement"] = totals.get("caption_snapshot_disagreement", 0) + 1
         _write_refusals(text_root, case_id, coder, refusals)
         log.append(f"case {case_id}: zero-frame pages: {zero_pages}")
-        log.append("frame_drops " + json.dumps(totals, sort_keys=True))
+        log.append("frame_drops " + json.dumps(totals, sort_keys=True, allow_nan=False))
     # An empty bundle has no participant, so it cannot pass validation. Repair still runs.
     # A parsed case with nothing left is returned and recorded as having no acts. A page whose
     # reply did not parse is not that case: it stops here. A bundle that still has events and
@@ -1089,10 +1089,10 @@ def code_case(case_id: str, coder: str, text_root: Path, cache: Optional[Cache] 
 def store_bundle(directory: Path, case_id: str, bundle: dict, counts: Optional[dict] = None) -> None:
     """Write the coder bundle. Page counts go in a side file, not in the bundle."""
     directory.mkdir(parents=True, exist_ok=True)
-    (directory / f"{case_id}.json").write_text(json.dumps(bundle, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    (directory / f"{case_id}.json").write_text(json.dumps(bundle, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
     if counts is not None:
         (directory / f"{case_id}.counts.json").write_text(
-            json.dumps(counts, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+            json.dumps(counts, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
 
 
 def main(argv=None) -> int:
@@ -1116,7 +1116,7 @@ def main(argv=None) -> int:
         store.update(quotes)
         E.save_quotes(case_id, store, args.text_root)
         drops = drops_from_log(log)
-        extra = f" frame_drops {json.dumps(drops, sort_keys=True)}" if drops else ""
+        extra = f" frame_drops {json.dumps(drops, sort_keys=True, allow_nan=False)}" if drops else ""
         print(f"{args.coder} {case_id}: {len(bundle['events'])} events, {len(bundle['relations'])} relations, "
               f"{sum(l.startswith('dropped') for l in log)} dropped, {time.time() - t:.0f}s{extra}", flush=True)
     return 0

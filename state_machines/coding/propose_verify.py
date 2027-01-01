@@ -226,7 +226,7 @@ def from_bundles(a: dict, b: dict, pages: Optional[Sequence[str]] = None,
     result = propose_verify(proposals, reviews, missed=missed, means_sentence_ids=means_ids, recover=recover)
     folder = Path(text_root) / case_id
     folder.mkdir(parents=True, exist_ok=True)
-    body = "".join(json.dumps(row, sort_keys=True) + "\n" for row in dropped)
+    body = "".join(json.dumps(row, sort_keys=True, allow_nan=False) + "\n" for row in dropped)
     (folder / "recovery.v2_refusals.jsonl").write_text(body, encoding="utf-8")
     return result
 

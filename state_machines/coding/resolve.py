@@ -326,8 +326,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     argv = argv if argv is not None else sys.argv[1:]
     a, b = (json.loads(Path(p).read_text(encoding="utf-8"), parse_constant=_reject_json_constant) for p in argv[:2])
     bundle, report = resolve(a, b)
-    Path(argv[2]).write_text(json.dumps(bundle, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    print(json.dumps(report, indent=1))
+    Path(argv[2]).write_text(json.dumps(bundle, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
+    print(json.dumps(report, indent=1, allow_nan=False))
     return 0
 
 

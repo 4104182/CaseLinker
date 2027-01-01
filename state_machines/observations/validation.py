@@ -168,8 +168,8 @@ def main(argv=None) -> int:
         print(packet(a.release_id, root, a.text_root, a.out), f"({len(sample(root))} items)")
     else:
         result = score(root, json.loads(a.decisions.read_text(encoding="utf-8"), parse_constant=_reject_json_constant))
-        (root / "validation.json").write_text(json.dumps(result, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-        print(json.dumps(result, indent=1))
+        (root / "validation.json").write_text(json.dumps(result, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
+        print(json.dumps(result, indent=1, allow_nan=False))
     return 0
 
 

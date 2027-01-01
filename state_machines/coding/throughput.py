@@ -85,7 +85,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     stats, zero, routing = model_stats(), zero_act_share(args.bench), real_routing(args.text_root)
     print(json.dumps({"models": stats, "benchmark_zero_act_pages": zero, "real_page_routing": routing,
-                      "projection_30_cases": project(stats, zero, routing)}, indent=1))
+                      "projection_30_cases": project(stats, zero, routing)}, indent=1, allow_nan=False))
     return 0
 
 
