@@ -28,6 +28,11 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 try:
@@ -88,10 +93,10 @@ def _as_list(val: Any) -> List[str]:
         return [str(x) for x in val if x is not None and str(x).strip()]
     if isinstance(val, str):
         try:
-            p = json.loads(val)
+            p = json.loads(val, parse_constant=_reject_json_constant)
             if isinstance(p, list):
                 return [str(x) for x in p if x is not None and str(x).strip()]
-        except (json.JSONDecodeError, TypeError):
+        except (json.JSONDecodeError, TypeError, ValueError):
             pass
         s = val.strip()
         return [s] if s else []
@@ -102,8 +107,8 @@ def _evidence_images(case: Dict[str, Any]) -> float:
     ev = case.get("evidence_volume") or {}
     if isinstance(ev, str):
         try:
-            ev = json.loads(ev)
-        except (json.JSONDecodeError, TypeError):
+            ev = json.loads(ev, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, TypeError, ValueError):
             ev = {}
     if not isinstance(ev, dict):
         return 0.0
@@ -264,8 +269,8 @@ def _text_excerpt(case: Optional[Dict[str, Any]], max_len: int = 220) -> str:
         rd = case["raw_data"]
         if isinstance(rd, str):
             try:
-                rd = json.loads(rd)
-            except (json.JSONDecodeError, TypeError):
+                rd = json.loads(rd, parse_constant=_reject_json_constant)
+            except (json.JSONDecodeError, TypeError, ValueError):
                 rd = None
         if isinstance(rd, dict):
             t = rd.get("case_text") or ""

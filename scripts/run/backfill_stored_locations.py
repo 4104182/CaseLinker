@@ -22,6 +22,11 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO = Path(__file__).resolve().parents[2]
 NER_DIR = REPO / "src" / "processing" / "ml"
 ONTOLOGY = REPO / "ontology"
@@ -97,8 +102,8 @@ def _locations_of(features: dict) -> list:
     raw = features.get("locations") or []
     if isinstance(raw, str):
         try:
-            raw = json.loads(raw)
-        except json.JSONDecodeError:
+            raw = json.loads(raw, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, ValueError):
             raw = [raw]
     return raw if isinstance(raw, list) else []
 
@@ -115,14 +120,14 @@ def apply_backfill(dest: Path) -> dict:
     now = datetime.now().isoformat()
     for row in rows:
         try:
-            features = json.loads(row["extracted_features"] or "{}")
-        except json.JSONDecodeError:
+            features = json.loads(row["extracted_features"] or "{}", parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, ValueError):
             continue
         if not isinstance(features, dict):
             continue
         try:
-            text = json.loads(row["raw_data"] or "{}").get("case_text") or ""
-        except json.JSONDecodeError:
+            text = json.loads(row["raw_data"] or "{}", parse_constant=_reject_json_constant).get("case_text") or ""
+        except (json.JSONDecodeError, ValueError):
             text = ""
         before = _locations_of(features)
         after = rederive_locations(text, before)

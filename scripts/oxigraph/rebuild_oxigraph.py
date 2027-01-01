@@ -32,6 +32,11 @@ import os
 import sys
 from pathlib import Path
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "ontology" / "pipeline"))
 sys.path.insert(0, str(REPO_ROOT))
@@ -127,7 +132,7 @@ def main(argv=None) -> int:
             print(f"--pacer-release: no manifest at {manifest_path}; build the release first", file=sys.stderr)
             return 1
         import json
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         from state_machines.trajectories.payload import review_mode, servable
         if not servable(manifest):
             if not (args.allow_preview or args.no_load):
@@ -171,7 +176,7 @@ def sparql_select(base_url: str, query: str) -> list:
                                  headers={"Accept": "application/sparql-results+json",
                                           "Content-Type": "application/x-www-form-urlencoded"})
     with urllib.request.urlopen(req, timeout=120) as resp:
-        data = json.load(resp)
+        data = json.load(resp, parse_constant=_reject_json_constant)
     return [{k: v["value"] for k, v in row.items()} for row in data["results"]["bindings"]]
 
 

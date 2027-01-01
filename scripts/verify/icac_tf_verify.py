@@ -25,6 +25,11 @@ from typing import Any, Dict, List, Sequence, Set, Tuple
 
 from caselinker.sources import all_sources
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 # 61 geographic ICAC contact “lead” rows + 1 military row = 62.
@@ -259,15 +264,15 @@ def analyze_icac_task_forces(
     for cid, src, raw_json, ex_json in cur.execute(q):
         src_s = (src or "").strip()
         try:
-            raw = json.loads(raw_json) if raw_json else {}
-        except (TypeError, json.JSONDecodeError):
+            raw = json.loads(raw_json, parse_constant=_reject_json_constant) if raw_json else {}
+        except (TypeError, json.JSONDecodeError, ValueError):
             raw = {}
         ct = raw.get("case_text") if isinstance(raw.get("case_text"), str) else ""
         agencies_txt = ""
         if include_agencies and ex_json:
             try:
-                ex = json.loads(ex_json) if isinstance(ex_json, str) else ex_json
-            except (TypeError, json.JSONDecodeError):
+                ex = json.loads(ex_json, parse_constant=_reject_json_constant) if isinstance(ex_json, str) else ex_json
+            except (TypeError, json.JSONDecodeError, ValueError):
                 ex = None
             if isinstance(ex, dict):
                 ag = ex.get("agencies_involved")

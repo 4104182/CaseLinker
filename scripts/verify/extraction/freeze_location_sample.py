@@ -11,6 +11,11 @@ import sqlite3
 import sys
 from pathlib import Path
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 ROOT = Path(__file__).resolve().parents[3]
 OUT = Path(__file__).resolve().parent
 PROC = ROOT / "src" / "processing" / "location_grounding.py"
@@ -38,7 +43,7 @@ def main() -> int:
     ).fetchall()
     candidates = []
     for r in rows:
-        feats = json.loads(r["extracted_features"])
+        feats = json.loads(r["extracted_features"], parse_constant=_reject_json_constant)
         locs = feats.get("locations") or []
         if not isinstance(locs, list) or not locs:
             continue
@@ -48,10 +53,10 @@ def main() -> int:
         raw = r["raw_data"]
         if isinstance(raw, str) and raw:
             try:
-                blob = json.loads(raw)
+                blob = json.loads(raw, parse_constant=_reject_json_constant)
                 if isinstance(blob, dict):
                     text = blob.get("case_text") or blob.get("text") or ""
-            except json.JSONDecodeError:
+            except (json.JSONDecodeError, ValueError):
                 text = ""
         grounds = lg.ground_case_locations(
             locs, source=r["source"], case_text=text, case_id=r["id"]

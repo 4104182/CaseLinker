@@ -18,6 +18,11 @@ from contextlib import closing
 from pathlib import Path
 from typing import Iterable, List, Tuple
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 OUT = Path(__file__).resolve().parents[2] / "src" / "processing" / "court" / "ordinary_words.txt"
 RELEASES, SOURCES = 5, 3
 _SMALL = re.compile(r"(?<![\w@#./'’-])[a-z]+(?:['’][a-z]+)?(?![\w@/])")
@@ -37,7 +42,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--db", type=Path, default=Path("caselinker.db"))
     with closing(sqlite3.connect(parser.parse_args().db)) as db:
-        found = words((source, (json.loads(raw or "{}") or {}).get("case_text") or "") for source, raw in db.execute("SELECT source, raw_data FROM cases"))
+        found = words((source, (json.loads(raw or "{}", parse_constant=_reject_json_constant) or {}).get("case_text") or "") for source, raw in db.execute("SELECT source, raw_data FROM cases"))
     OUT.write_text("\n".join(found) + "\n", encoding="utf-8")
     print(f"{len(found)} words -> {OUT}")
 

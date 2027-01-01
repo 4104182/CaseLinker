@@ -23,6 +23,11 @@ import json
 import re
 from pathlib import Path
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 OUT = Path(__file__).resolve().parent
 LOC_PACK = OUT / "grounding_holdout_location_pack.jsonl"
 AG_PACK = OUT / "grounding_holdout_agency_pack.jsonl"
@@ -134,7 +139,7 @@ def judge_agency(row: dict) -> str:
 
 
 def run_pack(path: Path, judge_fn, out_path: Path) -> dict:
-    rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    rows = [json.loads(line, parse_constant=_reject_json_constant) for line in path.read_text().splitlines() if line.strip()]
     counts = {"right": 0, "wrong": 0, "not_entity": 0}
     out_lines = []
     for i, row in enumerate(rows, 1):

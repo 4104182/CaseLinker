@@ -22,6 +22,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 ROOT = Path(__file__).resolve().parents[2]
 RUN = ROOT / "run"
 if str(RUN) not in sys.path:
@@ -55,7 +60,7 @@ def refresh_platform_affordance_evidence(root: Path | None = None) -> dict:
         raise FileNotFoundError(evidence)
     if not database.is_file():
         raise FileNotFoundError(database)
-    meta = json.loads(evidence.read_text(encoding="utf-8")).get("_meta") or {}
+    meta = json.loads(evidence.read_text(encoding="utf-8"), parse_constant=_reject_json_constant).get("_meta") or {}
     with sqlite3.connect(f"file:{database}?mode=ro", uri=True) as conn:
         live = read_live_identity(conn, root)
     decision = rebuild_decision(meta, live)
@@ -66,7 +71,7 @@ def refresh_platform_affordance_evidence(root: Path | None = None) -> dict:
         if completed.returncode != 0:
             raise RuntimeError(f"evidence builder exited {completed.returncode}")
         rebuilt = True
-        meta = json.loads(evidence.read_text(encoding="utf-8")).get("_meta") or {}
+        meta = json.loads(evidence.read_text(encoding="utf-8"), parse_constant=_reject_json_constant).get("_meta") or {}
         with sqlite3.connect(f"file:{database}?mode=ro", uri=True) as conn:
             live = read_live_identity(conn, root)
     freshness = snapshot_freshness(meta, live)
@@ -85,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
     if not EVIDENCE.is_file():
         print(f"missing {EVIDENCE}", file=sys.stderr)
         return 1
-    meta = json.loads(EVIDENCE.read_text(encoding="utf-8")).get("_meta") or {}
+    meta = json.loads(EVIDENCE.read_text(encoding="utf-8"), parse_constant=_reject_json_constant).get("_meta") or {}
     gate = gap_gate(meta.get("db_gaps"))
     print(f"db_gaps={meta.get('db_gaps')} gate={gate}")
     if not DB.is_file():

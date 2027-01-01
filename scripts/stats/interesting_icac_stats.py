@@ -21,6 +21,11 @@ from pathlib import Path
 from statistics import mean, median
 from typing import Any, Dict, List, Optional
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 from caselinker.analysis.scope import SCOPES, cases_in_scope  # noqa: E402
@@ -35,9 +40,9 @@ def _json_list(val: Any) -> List[Any]:
         return val
     if isinstance(val, str):
         try:
-            p = json.loads(val)
+            p = json.loads(val, parse_constant=_reject_json_constant)
             return p if isinstance(p, list) else []
-        except (json.JSONDecodeError, TypeError):
+        except (json.JSONDecodeError, TypeError, ValueError):
             return []
     return []
 
@@ -48,8 +53,8 @@ def _text_len(case: Dict[str, Any]) -> int:
         rd = case.get("raw_data")
         if isinstance(rd, str):
             try:
-                rd = json.loads(rd)
-            except (json.JSONDecodeError, TypeError):
+                rd = json.loads(rd, parse_constant=_reject_json_constant)
+            except (json.JSONDecodeError, TypeError, ValueError):
                 rd = None
         if isinstance(rd, dict):
             t = rd.get("case_text") or ""

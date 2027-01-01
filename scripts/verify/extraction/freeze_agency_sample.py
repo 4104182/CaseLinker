@@ -11,6 +11,11 @@ import sqlite3
 import sys
 from pathlib import Path
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 ROOT = Path(__file__).resolve().parents[3]
 OUT = Path(__file__).resolve().parent
 PROC = ROOT / "src" / "processing" / "agency_grounding.py"
@@ -38,7 +43,7 @@ def main() -> int:
     ).fetchall()
     candidates = []
     for r in rows:
-        feats = json.loads(r["extracted_features"])
+        feats = json.loads(r["extracted_features"], parse_constant=_reject_json_constant)
         agencies = feats.get("agencies_involved") or []
         if not isinstance(agencies, list) or not agencies:
             continue

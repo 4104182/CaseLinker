@@ -33,6 +33,11 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO = Path(__file__).resolve().parents[2]
 
 from caselinker.processing.batching import case_batching  # noqa: E402
@@ -76,8 +81,8 @@ def report_sqlite(path: Path) -> dict:
     for case_id, source, raw in conn.execute("SELECT id, source, raw_data FROM cases"):
         text = ""
         try:
-            text = json.loads(raw or "{}").get("case_text") or ""
-        except json.JSONDecodeError:
+            text = json.loads(raw or "{}", parse_constant=_reject_json_constant).get("case_text") or ""
+        except (json.JSONDecodeError, ValueError):
             text = ""
         rows.append({"id": case_id, "source": source or "", "case_text": text})
     conn.close()
@@ -98,8 +103,8 @@ def report_postgres(url: str) -> dict:
             text = raw.get("case_text") or ""
         elif raw:
             try:
-                text = json.loads(raw).get("case_text") or ""
-            except (json.JSONDecodeError, TypeError):
+                text = json.loads(raw, parse_constant=_reject_json_constant).get("case_text") or ""
+            except (json.JSONDecodeError, TypeError, ValueError):
                 text = ""
         rows.append({"id": case_id, "source": source or "", "case_text": text})
     cursor.close()
@@ -148,7 +153,7 @@ def prove_resplit(path: Path) -> None:
         ).fetchall()
         articles = []
         for case_id, raw in rows:
-            text = json.loads(raw or "{}").get("case_text") or ""
+            text = json.loads(raw or "{}", parse_constant=_reject_json_constant).get("case_text") or ""
             if len(text) < 80:
                 continue
             articles.append((case_id, text, source_file_from_raw(raw) or filename))

@@ -10,6 +10,11 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 ROOT = Path(__file__).resolve().parents[3]
 OUT = Path(__file__).resolve().parent
 HOLDOUT = OUT / "location_precision_holdout.json"
@@ -57,7 +62,7 @@ def main() -> int:
         print(f"Missing {HOLDOUT}", file=sys.stderr)
         return 1
     lg = _load()
-    pairs = json.loads(HOLDOUT.read_text())["pairs"]
+    pairs = json.loads(HOLDOUT.read_text(), parse_constant=_reject_json_constant)["pairs"]
     # re-ground under current policy
     rows = []
     for pair in pairs:

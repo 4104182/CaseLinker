@@ -31,6 +31,11 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from caselinker.sources import detect_source
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DB = REPO_ROOT / "caselinker.db"
 
@@ -164,10 +169,10 @@ def _parse_json_list(raw: Any) -> List[str]:
         if not s:
             return []
         try:
-            parsed = json.loads(s)
+            parsed = json.loads(s, parse_constant=_reject_json_constant)
             if isinstance(parsed, list):
                 return [str(x).strip().lower() for x in parsed if str(x).strip()]
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, ValueError):
             pass
         return [s.lower()]
     return []
@@ -184,10 +189,10 @@ def _case_text(case: Dict[str, Any]) -> str:
             return rt
     if isinstance(raw, str):
         try:
-            rd = json.loads(raw)
+            rd = json.loads(raw, parse_constant=_reject_json_constant)
             if isinstance(rd, dict) and isinstance(rd.get("case_text"), str):
                 return rd["case_text"]
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, ValueError):
             pass
     return ""
 
@@ -265,16 +270,16 @@ def load_cases(conn: sqlite3.Connection) -> List[Dict[str, Any]]:
         raw_data = row["raw_data"]
         if isinstance(raw_data, str):
             try:
-                raw_data = json.loads(raw_data)
-            except json.JSONDecodeError:
+                raw_data = json.loads(raw_data, parse_constant=_reject_json_constant)
+            except (json.JSONDecodeError, ValueError):
                 raw_data = {}
         if not isinstance(raw_data, dict):
             raw_data = {}
         case_topics = row["case_topics"]
         if isinstance(case_topics, str):
             try:
-                case_topics = json.loads(case_topics)
-            except json.JSONDecodeError:
+                case_topics = json.loads(case_topics, parse_constant=_reject_json_constant)
+            except (json.JSONDecodeError, ValueError):
                 case_topics = []
         out.append(
             {

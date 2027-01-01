@@ -39,6 +39,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO = Path(__file__).resolve().parents[2]
 
 import caselinker.processing.field_assertions.people_mask as people_mask  # noqa: E402
@@ -102,7 +107,7 @@ def migrate_assertions(cur, dialect: str) -> Tuple[List[Tuple[str, int]], int]:
     for case_id in case_ids:
         cur.execute(f"SELECT id, span_start, extras_json FROM field_assertions WHERE case_id = {ph} ORDER BY id", (case_id,))
         rows = cur.fetchall()
-        items = [{"id": rid, "span_start": s, "extras": json.loads(ex or "{}") or {}} for rid, s, ex in rows]
+        items = [{"id": rid, "span_start": s, "extras": json.loads(ex or "{}", parse_constant=_reject_json_constant) or {}} for rid, s, ex in rows]
         before = {it["id"]: json.dumps(it["extras"], sort_keys=True) for it in items}
         scanned += sum(1 for it in items if _has_raw_name(it["extras"]))
         people_mask.pseudonymize(items)
@@ -125,7 +130,7 @@ def load_spans(path: str) -> Dict[str, Dict]:
     out: Dict[str, Dict] = {}
     for line in Path(path).read_text().splitlines():
         if line.strip():
-            rec = json.loads(line)
+            rec = json.loads(line, parse_constant=_reject_json_constant)
             out[rec["case_id"]] = rec
     return out
 
@@ -143,8 +148,8 @@ def migrate_features(cur, dialect: str, spans: Dict[str, Dict]) -> Tuple[List[Tu
     updates: List[Tuple[str, str]] = []
     stats: Dict[str, int] = defaultdict(int)
     for case_id, fj, rd in cur.fetchall():
-        feats = json.loads(fj or "{}") or {}
-        raw = json.loads(rd or "{}") if isinstance(rd, str) else (rd or {})
+        feats = json.loads(fj or "{}", parse_constant=_reject_json_constant) or {}
+        raw = json.loads(rd or "{}", parse_constant=_reject_json_constant) if isinstance(rd, str) else (rd or {})
         text = (raw or {}).get("case_text") or feats.get("case_text") or ""
         rec = spans.get(case_id)
         if rec and rec.get("text_sha256") == hashlib.sha256(text.encode("utf-8")).hexdigest():
@@ -186,7 +191,7 @@ def migrate_resolutions(cur) -> List[Tuple[str, int]]:
     cur.execute("SELECT id, final_json FROM field_resolutions WHERE final_json LIKE '%\"entity\"%'")
     updates = []
     for rid, fj in cur.fetchall():
-        final = json.loads(fj or "null")
+        final = json.loads(fj or "null", parse_constant=_reject_json_constant)
         new = _migrate_final(final)
         if new != final:
             updates.append((json.dumps(new), rid))
@@ -196,7 +201,7 @@ def migrate_resolutions(cur) -> List[Tuple[str, int]]:
 def verify(cur) -> Dict[str, int]:
     """Counts that must be zero after --apply."""
     cur.execute("SELECT extras_json FROM field_assertions WHERE extras_json LIKE '%entity%' OR extras_json LIKE '%sentence_subject%'")
-    raw = sum(1 for (ex,) in cur.fetchall() if _has_raw_name(json.loads(ex or "{}") or {}))
+    raw = sum(1 for (ex,) in cur.fetchall() if _has_raw_name(json.loads(ex or "{}", parse_constant=_reject_json_constant) or {}))
     cur.execute("SELECT count(*) FROM field_resolutions WHERE final_json LIKE '%\"entity\"%'")
     fin = cur.fetchone()[0]
     return {"assertions_with_raw_name": raw, "resolutions_with_entity_key": fin}
