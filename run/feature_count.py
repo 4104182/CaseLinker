@@ -26,6 +26,12 @@ from typing import Any, Dict, Iterable
 
 from caselinker.sources import count_family
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 _UNSTATED = frozenset({"", "unknown", "null", "none", "n/a", "na", "unspecified"})
 
 # Publishing families for /api/stats `source_count` (NSources): these source labels fold into one family.
@@ -62,7 +68,7 @@ ASSERTED_COPIES = {
 def _json_list(value: Any) -> list:
     if isinstance(value, str):
         try:
-            value = json.loads(value)
+            value = json.loads(value, parse_constant=_reject_json_constant)
         except ValueError:
             return []
     return value if isinstance(value, list) else []
@@ -144,7 +150,7 @@ def _nested(case: Dict[str, Any]) -> Dict[str, Any]:
     nested = case.get("extracted_features") or {}
     if isinstance(nested, str):
         try:
-            nested = json.loads(nested)
+            nested = json.loads(nested, parse_constant=_reject_json_constant)
         except ValueError:
             nested = {}
     return nested if isinstance(nested, dict) else {}

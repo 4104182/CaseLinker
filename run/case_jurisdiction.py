@@ -14,6 +14,12 @@ from typing import Any, Dict, List
 
 from caselinker.sources import international_labels
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 JURISDICTIONS = ("federal", "state", "unknown")
 
 NON_US_SOURCES = international_labels()
@@ -118,8 +124,8 @@ def _case_text(case: Dict[str, Any]) -> str:
     raw = case.get("raw_data")
     if isinstance(raw, str):
         try:
-            raw = json.loads(raw)
-        except (json.JSONDecodeError, TypeError):
+            raw = json.loads(raw, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, TypeError, ValueError):
             raw = None
     return str((raw or {}).get("case_text") or "") if isinstance(raw, dict) else ""
 

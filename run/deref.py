@@ -17,6 +17,12 @@ import rdflib
 from rdflib import Graph, URIRef
 from rdflib.namespace import RDF, RDFS
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 REPO = Path(__file__).resolve().parent.parent
 PROVENANCE_TTL = REPO / "ontology" / "caselinker-provenance.ttl"
 W3ID = "https://w3id.org/caselinker/"
@@ -72,8 +78,8 @@ def parse_sparql_json_bindings(payload: str) -> list:
     import json
 
     try:
-        data = json.loads(payload or "{}")
-    except json.JSONDecodeError:
+        data = json.loads(payload or "{}", parse_constant=_reject_json_constant)
+    except (json.JSONDecodeError, ValueError):
         return []
     out = []
     for row in data.get("results", {}).get("bindings", []):

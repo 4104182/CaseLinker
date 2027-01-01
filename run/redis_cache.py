@@ -9,6 +9,12 @@ import redis
 from typing import Any, Optional
 from functools import wraps
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 # Redis connection - supports both local and cloud (Railway, Render, etc.)
 # Railway automatically provides REDIS_URL when Redis service is added
 # Format: redis://default:password@host:port
@@ -126,7 +132,7 @@ def get_cached(key: str) -> Optional[Any]:
                 import orjson
                 return orjson.loads(cached)
             except ImportError:
-                return json.loads(cached)
+                return json.loads(cached, parse_constant=_reject_json_constant)
     except redis.ConnectionError as e:
         # Connection lost - mark as unavailable for this request
         print(f"⚠️  Redis connection lost: {e}", file=sys.stderr)

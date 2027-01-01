@@ -22,6 +22,12 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 # Any positive recorded gap is a coverage warning. Zero gaps still do not
 # prove the snapshot matches the live corpus.
 DB_GAPS_WARN_ABOVE = 0
@@ -96,7 +102,7 @@ def platform_pairs_identity(rows: object) -> dict[str, Any]:
         case_id, raw = row[0], row[1]
         if isinstance(raw, str):
             try:
-                raw = json.loads(raw) if raw.strip() else []
+                raw = json.loads(raw, parse_constant=_reject_json_constant) if raw.strip() else []
             except ValueError:
                 raw = []
         for platform in raw if isinstance(raw, list) else []:
