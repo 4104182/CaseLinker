@@ -108,13 +108,13 @@ def migrate_assertions(cur, dialect: str) -> Tuple[List[Tuple[str, int]], int]:
         cur.execute(f"SELECT id, span_start, extras_json FROM field_assertions WHERE case_id = {ph} ORDER BY id", (case_id,))
         rows = cur.fetchall()
         items = [{"id": rid, "span_start": s, "extras": json.loads(ex or "{}", parse_constant=_reject_json_constant) or {}} for rid, s, ex in rows]
-        before = {it["id"]: json.dumps(it["extras"], sort_keys=True) for it in items}
+        before = {it["id"]: json.dumps(it["extras"], sort_keys=True, allow_nan=False) for it in items}
         scanned += sum(1 for it in items if _has_raw_name(it["extras"]))
         people_mask.pseudonymize(items)
         for it in items:
-            after = json.dumps(it["extras"], sort_keys=True)
+            after = json.dumps(it["extras"], sort_keys=True, allow_nan=False)
             if after != before[it["id"]]:
-                updates.append((json.dumps(it["extras"]), it["id"]))
+                updates.append((json.dumps(it["extras"], allow_nan=False), it["id"]))
     return updates, scanned
 
 
@@ -168,10 +168,10 @@ def migrate_features(cur, dialect: str, spans: Dict[str, Dict]) -> Tuple[List[Tu
         for key in FEATURE_KEYS:
             if key in feats:
                 new[key] = people_mask.scrub_people(feats[key], full, surnames)
-                if json.dumps(feats[key]) != json.dumps(new[key]):
+                if json.dumps(feats[key], allow_nan=False) != json.dumps(new[key], allow_nan=False):
                     stats[f"scrubbed:{key}"] += 1
         if new != feats:
-            updates.append((json.dumps(new), case_id))
+            updates.append((json.dumps(new, allow_nan=False), case_id))
     return updates, dict(stats)
 
 
@@ -194,7 +194,7 @@ def migrate_resolutions(cur) -> List[Tuple[str, int]]:
         final = json.loads(fj or "null", parse_constant=_reject_json_constant)
         new = _migrate_final(final)
         if new != final:
-            updates.append((json.dumps(new), rid))
+            updates.append((json.dumps(new, allow_nan=False), rid))
     return updates
 
 

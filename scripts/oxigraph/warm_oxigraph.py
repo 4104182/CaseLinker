@@ -57,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
         print(raw[:500], file=sys.stderr)
         return 1
 
-    print(json.dumps(body, indent=2))
+    print(json.dumps(body, indent=2, allow_nan=False))
     if status == 200 and body.get("status") == "awake":
         return 0
     return 1

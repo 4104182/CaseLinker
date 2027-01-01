@@ -90,7 +90,7 @@ def _write_results_json(path: Path, results: list[object]) -> None:
         }
         for r in results
     ]
-    path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    path.write_text(json.dumps(payload, indent=2, allow_nan=False), encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:

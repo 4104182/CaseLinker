@@ -542,7 +542,7 @@ def main() -> int:
             ],
         }
         args.json.parent.mkdir(parents=True, exist_ok=True)
-        args.json.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        args.json.write_text(json.dumps(payload, indent=2, allow_nan=False), encoding="utf-8")
         print(f"\nWrote JSON -> {args.json}")
 
     if fail_csv and failures:

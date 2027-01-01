@@ -166,7 +166,7 @@ def main() -> int:
             })
     if args.detail_out:
         args.detail_out.write_text(
-            "\n".join(json.dumps(row, ensure_ascii=False) for row in details) + ("\n" if details else ""),
+            "\n".join(json.dumps(row, ensure_ascii=False, allow_nan=False) for row in details) + ("\n" if details else ""),
             encoding="utf-8",
         )
     print(

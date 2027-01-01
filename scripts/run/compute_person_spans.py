@@ -81,7 +81,7 @@ def main() -> None:
                     "text_sha256": text_sha256(text),
                     "ner_person": ner,
                     "person_spans": people_mask.person_spans(text, ner),
-                }) + "\n")
+                }, allow_nan=False) + "\n")
             fh.flush()
             n = i + len(chunk)
             rate = n / max(time.time() - t0, 1e-6)

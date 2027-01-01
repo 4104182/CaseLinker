@@ -122,14 +122,14 @@ def scan_api(db_path: str, people: Dict[str, Set[str]], case_ids, report: Counte
         for item in items:  # each item belongs to one case: check that case's people
             names = people.get(item.get("case_id"))
             if names:
-                check("/api/assertions/disagreements item", json.dumps(item), names)
+                check("/api/assertions/disagreements item", json.dumps(item, allow_nan=False), names)
     main.limiter.reset()
     r = public.get("/api/automated-analysis")
     if r.status_code == 200:  # triaged cases carry text: check each against its own case's people
         for item in ((r.json().get("analysis") or {}).get("triaged_cases") or []):
             names = people.get(item.get("id")) if isinstance(item, dict) else None
             if names:
-                check("/api/automated-analysis triaged case", json.dumps(item), names)
+                check("/api/automated-analysis triaged case", json.dumps(item, allow_nan=False), names)
     else:
         report[f"api /api/automated-analysis: not scanned (HTTP {r.status_code})"] += 1
     # Platform-affordance evidence: every per-platform cohort and the two static files the pages fetch.
@@ -145,7 +145,7 @@ def scan_api(db_path: str, people: Dict[str, Set[str]], case_ids, report: Counte
         for item in rp.json().get("cases") or []:
             names = people.get(item.get("case_id"))
             if names:
-                check("/api/platform-affordance-evidence?platform= case", json.dumps(item), names)
+                check("/api/platform-affordance-evidence?platform= case", json.dumps(item, allow_nan=False), names)
     for name in ("platform_affordance_evidence.json", "platform_affordance_evidence_harm_analysis.json"):
         r = public.get(f"/ontology/platform-affordance-evidence/{name}")
         if r.status_code != 200:
@@ -156,7 +156,7 @@ def scan_api(db_path: str, people: Dict[str, Set[str]], case_ids, report: Counte
         for item in items:
             names = people.get(item.get("case_id")) if isinstance(item, dict) else None
             if names:
-                check(f"static {name} item", json.dumps(item), names)
+                check(f"static {name} item", json.dumps(item, allow_nan=False), names)
         if not items:
             check(f"static {name}", r.text)
     for path in ("/api/facet-distinct", "/api/facet-tree", "/api/location-stats", "/api/stats-detailed",
@@ -198,7 +198,7 @@ def scan_stored(db: sqlite3.Connection, people: Dict[str, Set[str]], report: Cou
         if not names:
             continue
         feats = json.loads(fj or "{}", parse_constant=_reject_json_constant) or {}
-        blob = json.dumps({k: feats.get(k) for k in keys} | {"ner": (feats.get("ml_features") or {}).get("ner_entities")})
+        blob = json.dumps({k: feats.get(k) for k in keys} | {"ner": (feats.get("ml_features") or {}).get("ner_entities")}, allow_nan=False)
         report["stored entity lists: cases"] += 1
         if _pattern(names).search(blob):
             report["stored entity lists: LEAK"] += 1

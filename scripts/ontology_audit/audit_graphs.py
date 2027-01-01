@@ -143,9 +143,9 @@ def main() -> int:
                 buckets[b].update(c)
         report = {"cases": len(ids), "seed": args.seed,
                   **{b: {"violations": sum(c.values()), "messages": dict(c.most_common())} for b, c in buckets.items()}}
-    Path(args.out).write_text(json.dumps(report, indent=1))
+    Path(args.out).write_text(json.dumps(report, indent=1, allow_nan=False))
     print(json.dumps({k: v if not isinstance(v, dict) or "count" in v or "violations" in v else len(v)
-                      for k, v in report.items()}, indent=1)[:3000])
+                      for k, v in report.items()}, indent=1, allow_nan=False)[:3000])
     return 0
 
 

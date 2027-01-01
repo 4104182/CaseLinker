@@ -638,7 +638,7 @@ def main() -> None:
         if unread:
             raise SystemExit("refusing to write results until every rejected final has a reading")
         args.write_results.write_text(
-            "\n".join(json.dumps(record, ensure_ascii=False) for record in records) + "\n",
+            "\n".join(json.dumps(record, ensure_ascii=False, allow_nan=False) for record in records) + "\n",
             encoding="utf-8",
         )
     baseline.close()

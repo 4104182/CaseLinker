@@ -144,7 +144,7 @@ def main() -> int:
     ag = _load()
     train = json.loads(TRAIN_PATH.read_text(), parse_constant=_reject_json_constant)["pairs"]
     judged = reground_sample(ag, train)
-    JUDGE_PATH.write_text(json.dumps({"pairs": judged}, indent=2))
+    JUDGE_PATH.write_text(json.dumps({"pairs": judged}, indent=2, allow_nan=False))
     train_scored = [p for p in judged if p["judgment"] in ("right", "wrong")]
     train_stats = score(train_scored)
     wrong = [p for p in train_scored if p["judgment"] == "wrong"]

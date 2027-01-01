@@ -144,7 +144,7 @@ def apply_backfill(dest: Path) -> dict:
         features["locations"] = after
         conn.execute(
             "UPDATE cases SET extracted_features = ?, updated_at = ? WHERE id = ?",
-            (json.dumps(features, ensure_ascii=False), now, row["id"]),
+            (json.dumps(features, ensure_ascii=False, allow_nan=False), now, row["id"]),
         )
         changed_cases.append(row["id"])
         for old, new in zip(old_slugs, new_slugs):
@@ -216,7 +216,7 @@ def main(argv=None) -> int:
         "slug_changes": report["slug_changes"].most_common(),
         "bare_before": dict(report["bare_before"]),
         "bare_after": dict(report["bare_after"]),
-    }))
+    }, allow_nan=False))
     print(f"report={report_path}")
     if args.graphs_out:
         ids = report["changed_cases"]

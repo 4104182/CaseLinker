@@ -587,7 +587,7 @@ def main() -> None:
         "mismatch_report": str(report_path) if not args.no_mismatch_report else None,
         "explain": "Labels = quantile bins of analysis.triage_cases priority_score (5-10 scale).",
     }
-    meta_path.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    meta_path.write_text(json.dumps(meta, indent=2, allow_nan=False), encoding="utf-8")
     print(f"\nSaved bundle: {args.out}")
     print(f"Saved meta:   {meta_path}")
 
