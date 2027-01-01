@@ -25,6 +25,12 @@ from caselinker.processing.field_assertions import people_mask
 from caselinker.storage.storage import CaseStorage, get_connection
 
 
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
+
 class AnalyzeFailure(Exception):
     """A query or store the command cannot run. The message is safe for stderr."""
 
@@ -229,7 +235,7 @@ def _sparql_json(oxigraph_url: str, query: str, *, timeout_s: float) -> Dict[str
         raise AnalyzeFailure(f"Oxigraph HTTP {response.status_code}: {detail}")
     try:
         payload = response.json()
-    except json.JSONDecodeError as exc:
+    except (json.JSONDecodeError, ValueError) as exc:
         raise AnalyzeFailure("Oxigraph did not return JSON.") from exc
     if not isinstance(payload, dict):
         raise AnalyzeFailure("Oxigraph did not return a JSON object.")
@@ -298,8 +304,8 @@ def _json_list(value: Any) -> List[Any]:
     if not isinstance(value, str) or not value.strip():
         return []
     try:
-        parsed = json.loads(value)
-    except json.JSONDecodeError:
+        parsed = json.loads(value, parse_constant=_reject_json_constant)
+    except (json.JSONDecodeError, ValueError):
         return []
     return parsed if isinstance(parsed, list) else []
 
@@ -310,8 +316,8 @@ def _json_object(value: Any) -> Dict[str, Any]:
     if not isinstance(value, str) or not value.strip():
         return {}
     try:
-        parsed = json.loads(value)
-    except json.JSONDecodeError:
+        parsed = json.loads(value, parse_constant=_reject_json_constant)
+    except (json.JSONDecodeError, ValueError):
         return {}
     return parsed if isinstance(parsed, dict) else {}
 

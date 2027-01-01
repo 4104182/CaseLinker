@@ -9,6 +9,12 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
+
 def _version() -> str:
     try:
         return version("caselinker")
@@ -124,7 +130,7 @@ def main(argv=None) -> int:
         if not Path(args.cases_json).is_file():
             print(f"File not found: {args.cases_json}", file=sys.stderr)
             return 1
-        cases = json.loads(Path(args.cases_json).read_text(encoding="utf-8"))
+        cases = json.loads(Path(args.cases_json).read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         print(store(cases, args.db))
         return 0
     if args.command == "graph":

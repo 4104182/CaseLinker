@@ -18,6 +18,12 @@ from types import SimpleNamespace
 from typing import Any, Dict, List, Optional, Sequence
 
 
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
+
 def cache_path() -> Optional[str]:
     chosen = os.environ.get("CASELINKER_STANZA_CACHE", "").strip()
     if chosen.lower() in ("0", "false", "no", "off"):
@@ -66,7 +72,7 @@ class StanzaCache:
                 if row:
                     found[text] = [
                         SimpleNamespace(type=kind, start_char=start, end_char=end, text=text[start:end])
-                        for kind, start, end in json.loads(row[0])
+                        for kind, start, end in json.loads(row[0], parse_constant=_reject_json_constant)
                     ]
             except sqlite3.Error as exc:
                 self._give_up(exc)

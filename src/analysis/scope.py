@@ -14,6 +14,12 @@ from typing import Any, Dict, Iterable, List, Sequence, Tuple
 
 from caselinker.processing.court.case import states
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 SCOPES = ("all", "press", "pacer")
 _LISTS = ("platforms_used", "agencies_involved", "investigation_types", "severity_indicators", "case_topics", "locations")
 _STAGES = ("arrested", "booked", "charged", "indicted", "pleaded_guilty", "convicted", "sentenced")
@@ -99,7 +105,7 @@ def _stage(outcome: Dict[str, Any]) -> Tuple[int, Any]:
 def _as_list(value: Any) -> List[Any]:
     if isinstance(value, str):
         try:
-            value = json.loads(value)
+            value = json.loads(value, parse_constant=_reject_json_constant)
         except ValueError:
             return []
     return list(value) if isinstance(value, (list, tuple)) else []

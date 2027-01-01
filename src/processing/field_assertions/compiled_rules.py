@@ -17,6 +17,12 @@ import re
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 APPROVED: List[Dict[str, Any]] = [
     # Approved compiled rules. Each dict is a regex a reviewer committed.
     # A proposal does not run until its dict is added to this list.
@@ -142,8 +148,8 @@ def propose_rule(
             return {"ok": False, "reason": "pass regex= or generate="}
         raw = generate(_prompt(field, role, positives, negatives))
         try:
-            drafted = json.loads(raw)
-        except json.JSONDecodeError:
+            drafted = json.loads(raw, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, ValueError):
             return {"ok": False, "reason": "model did not return JSON"}
         regex = str(drafted.get("regex") or "")
         rationale = str(drafted.get("rationale") or rationale)

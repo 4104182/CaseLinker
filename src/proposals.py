@@ -7,6 +7,12 @@ import os
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 PENDING_CAP = 50
 EXPIRY_DAYS = 14
 MAX_BODY = 8192
@@ -109,7 +115,7 @@ def list_pending() -> list[dict]:
         ).fetchall()
         out = []
         for row in rows:
-            item = json.loads(row["payload"])
+            item = json.loads(row["payload"], parse_constant=_reject_json_constant)
             item["id"] = row["id"]
             item["status"] = row["status"]
             item["created_at"] = row["created_at"]

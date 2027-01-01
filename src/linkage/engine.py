@@ -44,6 +44,12 @@ from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 from caselinker.linkage.districts import resolve_district
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 WINDOW_DAYS = 36 * 30
 SPLIT_VERSION = "sha256-even-train-v1"
 PRECISION = "not measured; cross-source unlabelled"
@@ -173,8 +179,8 @@ def _as_list(value) -> list:
         return []
     if isinstance(value, str):
         try:
-            parsed = json.loads(value)
-        except json.JSONDecodeError:
+            parsed = json.loads(value, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, ValueError):
             return [value]
         return parsed if isinstance(parsed, list) else [parsed]
     if isinstance(value, (list, tuple)):
@@ -721,8 +727,8 @@ def load_records_with_text(db_path: Path) -> List[Record]:
     records = []
     for row in rows:
         try:
-            features = json.loads(row["extracted_features"] or "{}")
-        except json.JSONDecodeError:
+            features = json.loads(row["extracted_features"] or "{}", parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, ValueError):
             features = {}
         legal = features.get("legal_context") if isinstance(features.get("legal_context"), dict) else {}
         records.append(record_from_parts(
@@ -755,7 +761,7 @@ def default_db() -> Path:
 
 
 def load_parameters(path: Optional[Path] = None) -> dict:
-    raw = json.loads((path or PARAMETERS_PATH).read_text(encoding="utf-8"))
+    raw = json.loads((path or PARAMETERS_PATH).read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     weights = raw["weights"]
     return {
         "weights": weights,

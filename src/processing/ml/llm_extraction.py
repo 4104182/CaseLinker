@@ -27,6 +27,12 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 _PROCESSING_LAYER = Path(__file__).resolve().parent.parent
 _FIELD_LAYER = _PROCESSING_LAYER / "field_assertions"
 
@@ -111,7 +117,7 @@ def llm_config() -> Dict[str, Any]:
 def _post(url: str, payload: Dict, headers: Dict[str, str], timeout: int) -> Dict:
     req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers=headers, method="POST")
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode())
+        return json.loads(resp.read().decode(), parse_constant=_reject_json_constant)
 
 
 def model_digest(cfg: Dict[str, Any]) -> str:
@@ -120,7 +126,7 @@ def model_digest(cfg: Dict[str, Any]) -> str:
         return f"unavailable:{cfg['provider']}/{cfg['model']}"
     try:
         with urllib.request.urlopen(f"{cfg['base_url']}/api/tags", timeout=10) as resp:
-            tags = json.loads(resp.read().decode())
+            tags = json.loads(resp.read().decode(), parse_constant=_reject_json_constant)
         for m in tags.get("models", []):
             if m.get("name") == cfg["model"] or m.get("model") == cfg["model"]:
                 return m.get("digest") or "unknown"
@@ -293,8 +299,8 @@ def run_llm(
         if raw is None:
             return [], meta
     try:
-        items = json.loads(raw).get("items") or []
-    except (json.JSONDecodeError, AttributeError):
+        items = json.loads(raw, parse_constant=_reject_json_constant).get("items") or []
+    except (json.JSONDecodeError, AttributeError, ValueError):
         meta["status"] = "unparseable"
         return [], meta
     if cache and not hit:

@@ -44,6 +44,12 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from caselinker.storage.case_storage_utils import investigation_types_for_case
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 # (column / case dict key, short label for display)
 FacetStep = Tuple[str, str]
 
@@ -156,14 +162,14 @@ def enrich_cases_with_era_period(cases: List[Dict[str, Any]]) -> None:
             s = po.strip()
             if s:
                 try:
-                    parsed = json.loads(s)
+                    parsed = json.loads(s, parse_constant=_reject_json_constant)
                     if isinstance(parsed, dict):
                         raw = parsed.get("booking_status") or parsed.get("status")
                         if raw is not None and str(raw).strip():
                             status_label = str(raw).strip()
                         elif parsed.get("charges") or parsed.get("jail"):
                             status_label = "prosecuted"
-                except (json.JSONDecodeError, TypeError):
+                except (json.JSONDecodeError, TypeError, ValueError):
                     status_label = s
 
         if status_label:
@@ -218,7 +224,7 @@ def _as_str_list(val: Any) -> List[str]:
         return []
     if isinstance(val, str):
         try:
-            parsed = json.loads(val)
+            parsed = json.loads(val, parse_constant=_reject_json_constant)
             if isinstance(parsed, list):
                 out: List[str] = []
                 for x in parsed:
@@ -226,7 +232,7 @@ def _as_str_list(val: Any) -> List[str]:
                     if t:
                         out.append(t)
                 return out
-        except (json.JSONDecodeError, TypeError):
+        except (json.JSONDecodeError, TypeError, ValueError):
             s = val.strip()
             return [s] if s else []
     if isinstance(val, list):

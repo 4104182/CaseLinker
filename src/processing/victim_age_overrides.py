@@ -16,6 +16,12 @@ import os
 from pathlib import Path
 from typing import Dict, Tuple
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 _DEFAULT_PATH = (
     Path(__file__).resolve().parents[2] / "config" / "victim_age_overrides.json"
 )
@@ -39,7 +45,7 @@ def load_victim_age_overrides(reload: bool = False) -> Dict[Tuple[str, int], str
         _cache = out
         return out
 
-    raw = json.loads(path.read_text(encoding="utf-8"))
+    raw = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     if not isinstance(raw, list):
         raise ValueError(f"{path}: expected JSON array")
 
