@@ -1,26 +1,9 @@
-"""Permanent repo-wide AST guard tests (C1 + C2 + C3)."""
+"""Permanent repo-wide AST guard tests (C1 + C2 + C3 + C4)."""
 import ast
 from pathlib import Path
 import unittest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-
-HARDENED_JSON_FILES = (
-    "src/analysis/scope.py",
-    "src/analyze.py",
-    "src/cli.py",
-    "src/gate.py",
-    "src/linkage/engine.py",
-    "src/processing/field_assertions/compiled_rules.py",
-    "src/processing/ml/llm_extraction.py",
-    "src/processing/ml/stanza_cache.py",
-    "src/processing/victim_age_overrides.py",
-    "src/proposals.py",
-    "src/storage/case_storage_utils.py",
-    "src/storage/provenance.py",
-    "src/storage/facet_tree.py",
-    "src/storage/fingerprint_store.py",
-)
 
 
 def _call_name(node: ast.AST) -> str:
@@ -104,10 +87,10 @@ class TestC1AstSecurityGuards(unittest.TestCase):
                     violations.append(f"{rel}:{node.lineno}: {name} uses shell=True")
         self.assertEqual(violations, [], "Repo-wide C2 AST guard violations:\n" + "\n".join(violations))
 
-    def test_hardened_src_files_require_json_parse_constant(self):
+    def test_all_src_files_require_json_parse_constant(self):
         violations = []
-        for rel in HARDENED_JSON_FILES:
-            path = REPO_ROOT / rel
+        for path in sorted((REPO_ROOT / "src").rglob("*.py")):
+            rel = path.relative_to(REPO_ROOT).as_posix()
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
             for node in ast.walk(tree):
                 if not isinstance(node, ast.Call):
@@ -115,7 +98,7 @@ class TestC1AstSecurityGuards(unittest.TestCase):
                 name = _call_name(node.func)
                 if name in ("json.loads", "json.load") and not _has_kw(node, "parse_constant"):
                     violations.append(f"{rel}:{node.lineno}: {name} missing parse_constant=")
-        self.assertEqual(violations, [], "Hardened JSON guard violations:\n" + "\n".join(violations))
+        self.assertEqual(violations, [], "src/ JSON parse_constant guard violations:\n" + "\n".join(violations))
 
 
 if __name__ == "__main__":

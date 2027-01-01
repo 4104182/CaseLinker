@@ -22,6 +22,12 @@ from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
 from caselinker.processing.terms import WORDINGS, wording
 from caselinker.storage.case_storage_utils import merge_extracted_feature_fields
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 TABLES = ("document_cases", "document_filings", "document_facts", "document_case_links")
 _LISTS = ("platforms_used", "severity_indicators", "case_topics", "conduct")
 _PAGE = 1000
@@ -115,7 +121,7 @@ def count_filing_wording(cursor: Any) -> Dict[str, Any]:
     said = {name: {"documents": 0, "mentions": 0} for name in WORDINGS}
     cursor.execute("SELECT extracted_features FROM document_cases")
     for row in _rows(cursor):
-        for name, times in (json.loads(row["extracted_features"] or "{}").get("wording") or {}).items():
+        for name, times in (json.loads(row["extracted_features"] or "{}", parse_constant=_reject_json_constant).get("wording") or {}).items():
             said[name]["documents"] += times["filings"]
             said[name]["mentions"] += times["mentions"]
     cursor.execute("SELECT COUNT(*) AS n FROM document_filings")
@@ -136,7 +142,7 @@ def iter_releases(cursor: Any, dialect: str) -> Iterator[Tuple[str, str, Dict[st
         )
         rows = _rows(cursor)
         for row in rows:
-            features, raw = json.loads(row["extracted_features"] or "{}"), json.loads(row["raw_data"] or "{}")
+            features, raw = json.loads(row["extracted_features"] or "{}", parse_constant=_reject_json_constant), json.loads(row["raw_data"] or "{}", parse_constant=_reject_json_constant)
             yield row["id"], row["source_url"] or "", features, (raw or {}).get("case_text") or ""
         if len(rows) < _PAGE:
             return
@@ -240,7 +246,7 @@ def read_document_cases(cursor: Any, dialect: str = "sqlite", ids: Optional[Sequ
         linked.setdefault(link["case_id"], []).append({"case_id": link["press_case_id"], "method": link["method"]})
     for case in cases:
         for name in (*_LISTS, "extracted_features"):
-            case[name] = json.loads(case[name] or "[]")
+            case[name] = json.loads(case[name] or "[]", parse_constant=_reject_json_constant)
         merge_extracted_feature_fields(case)
         # The same keys and types the press loaders give, so a caller need not know which table a case came from.
         outcome = case.get("prosecution_outcome") or {}
@@ -265,7 +271,7 @@ def read_judged_terms(cursor: Any, dialect: str = "sqlite") -> Dict[str, List[An
     cursor.execute(_sql(dialect, "SELECT DISTINCT case_id, value FROM document_facts WHERE field = ? AND standing = ?"), ("prison_term", "JUDICIAL_FINDING"))
     terms: Dict[str, List[Any]] = {}
     for row in _rows(cursor):
-        terms.setdefault(row["case_id"], []).append(json.loads(row["value"]))
+        terms.setdefault(row["case_id"], []).append(json.loads(row["value"], parse_constant=_reject_json_constant))
     return terms
 
 
@@ -291,7 +297,7 @@ def read_document_case(cursor: Any, case_id: str, dialect: str = "sqlite") -> Op
     case["filings"] = [{k: v for k, v in row.items() if k not in ("case_id", "position")} for row in _rows(cursor)]
     cursor.execute(_sql(dialect, "SELECT * FROM document_facts WHERE case_id = ? ORDER BY position"), (case_id,))
     case["facts"] = [
-        {**{k: v for k, v in row.items() if k not in ("case_id", "position", "span_start", "span_end")}, "value": json.loads(row["value"])}
+        {**{k: v for k, v in row.items() if k not in ("case_id", "position", "span_start", "span_end")}, "value": json.loads(row["value"], parse_constant=_reject_json_constant)}
         for row in _rows(cursor)
     ]
     return case
@@ -315,7 +321,7 @@ def read_document_sequences(cursor: Any) -> List[Dict[str, Any]]:
         "WHERE field IN ('charge', 'offense_date', 'platform') ORDER BY case_id, position"
     )
     for row in _rows(cursor):
-        cases[row.pop("case_id")]["facts"].append({**row, "value": json.loads(row["value"])})
+        cases[row.pop("case_id")]["facts"].append({**row, "value": json.loads(row["value"], parse_constant=_reject_json_constant)})
     return list(cases.values())
 
 
