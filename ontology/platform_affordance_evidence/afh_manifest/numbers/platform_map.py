@@ -58,5 +58,5 @@ def build() -> dict:
 if __name__ == "__main__":
     data = build()
     dest = PINNED if data["_meta"]["afh_inputs"].get("afh_2_0_snapshot") else OUT / "platform_map.json"
-    dest.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n")
-    print(json.dumps({"written": dest.name, "records": len(data["records"]), "named_platforms": data["_meta"]["named_platforms"]}))
+    dest.write_text(json.dumps(data, indent=1, sort_keys=True, allow_nan=False) + "\n")
+    print(json.dumps({"written": dest.name, "records": len(data["records"]), "named_platforms": data["_meta"]["named_platforms"]}, allow_nan=False))

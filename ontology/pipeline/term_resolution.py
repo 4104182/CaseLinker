@@ -120,5 +120,5 @@ def parse_jsonld(path: Path) -> Graph:
         items = ctx if isinstance(ctx, list) else [ctx]
         data["@context"] = [local if c == _ANNO_CONTEXT else c for c in items]
     g = Graph()
-    g.parse(data=json.dumps(data), format="json-ld", base=Path(path).resolve().as_uri())
+    g.parse(data=json.dumps(data, allow_nan=False), format="json-ld", base=Path(path).resolve().as_uri())
     return g

@@ -172,7 +172,7 @@ def iter_cases(conn: sqlite3.Connection) -> Iterator[Dict[str, Any]]:
 def _jsonl(path: Path, rows) -> None:
     with path.open("w", encoding="utf-8", newline="\n") as f:
         for row in rows:
-            f.write(json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n")
+            f.write(json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n")
 
 
 def _read_jsonl(path: Path):
@@ -189,7 +189,7 @@ def write_public(out: Path, meta: Dict[str, str], cases, fingerprints: Dict[str,
     (out / "meta.json").write_text(json.dumps(
         {"dataset_identity": meta["dataset_identity"], "case_count": int(meta["case_count"]),
          **({"afh_inputs": afh_inputs} if afh_inputs is not None else {})},
-        indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
     _jsonl(out / "cases.jsonl", ({"id": c["id"], "fingerprint": fingerprints.get(c["id"], ""), "source": c["source"],
                                  "pub_year": c["pub_year"], "platforms": c["platforms"],
                                  "topics": c["topics"], "dates": dates[c["id"]]} for c in cases))

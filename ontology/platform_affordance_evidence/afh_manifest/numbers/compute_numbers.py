@@ -127,7 +127,7 @@ doc_types = collections.Counter(d["doc_type"] for b in bundles for d in b["docum
     "release": json.loads((PACER / "manifest.json").read_text(), parse_constant=_reject_json_constant)["release_id"],
     "afh_inputs": AI.inputs_label(OUT),
     "cases": {b["case_id"]: dict(sorted(collections.Counter(d["doc_type"] for d in b["documents"]).items())) for b in bundles},
-}, indent=1, sort_keys=True) + "\n")
+}, indent=1, sort_keys=True, allow_nan=False) + "\n")
 cases_with = lambda kinds: sorted({b["case_id"] for b in bundles for d in b["documents"] if d["doc_type"] in kinds})  # noqa: E731
 FACTUAL = {"statement_of_offense", "statement_of_facts", "factual_proffer", "stipulation_of_facts", "factual_basis"}
 labels = J("build/inventory.json")["labels"]
@@ -467,8 +467,8 @@ else:
         "fingerprints": {cid: (db.execute("select * from case_fingerprints where case_id=?", (cid,)).fetchone() or [None])[1:3] for cid in pair},
     }
 
-(OUT / "numbers.json").write_text(json.dumps(out, indent=1, default=str) + "\n")
-print(json.dumps({k: (v if k in ("inputs", "1_cover", "8_limitations") else "…") for k, v in out.items()}, indent=1, default=str))
+(OUT / "numbers.json").write_text(json.dumps(out, indent=1, default=str, allow_nan=False) + "\n")
+print(json.dumps({k: (v if k in ("inputs", "1_cover", "8_limitations") else "…") for k, v in out.items()}, indent=1, default=str, allow_nan=False))
 
 # ---------------------------------------------------------------- 1b. task forces (scripts/verify/icac_tf_verify.py)
 # Run first: .venv/bin/python scripts/verify/icac_tf_verify.py --db caselinker.db --cross-csv <here>/task_forces/tf_cross.csv
@@ -479,5 +479,5 @@ out["1_cover"]["NTaskForces_corpus_mentioned"] = grab("Geographic TF rows (61) w
 out["1_cover"]["NTaskForces_corpus_aligned"] = grab("Geographic TF rows (61) with ≥1 aligned hit:")
 out["1_cover"]["NTaskForces_corpus_non_federal_feed"] = grab("Geographic TF rows (61) with ≥1 hit & source ∉ {NCMEC,DOJ}:")
 out["1_cover"].pop("NTaskForces_corpus_named", None)
-(OUT / "numbers.json").write_text(json.dumps(out, indent=1, default=str) + "\n")
+(OUT / "numbers.json").write_text(json.dumps(out, indent=1, default=str, allow_nan=False) + "\n")
 print("task forces", {k: v for k, v in out["1_cover"].items() if k.startswith("NTaskForces")})

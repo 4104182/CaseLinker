@@ -256,7 +256,7 @@ def build_evidence(case: Dict[str, Any], supports: Iterable[Tuple[int, URIRef]] 
     for position, fact in enumerate(case.get("facts") or ()):
         node = BASE[f"case/{case_id}/assertion/{position + 1}"]
         target, page, quote = (URIRef(f"{node}/{part}") for part in ("target", "page", "quote"))
-        value = json.dumps(fact["value"], sort_keys=True)
+        value = json.dumps(fact["value"], sort_keys=True, allow_nan=False)
         title = csam(f"{fact['field'].replace('_', ' ')} · {', '.join(str(v) for v in fact['value'].values())}")
         g.add((node, RDF.type, OA.Annotation))
         g.add((node, RDF.type, CAC_CORE.AssessmentResult))

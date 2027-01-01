@@ -36,5 +36,5 @@ sig = lambda k: {tuple(sorted(x["pair"])) for x in out[k]["significant"]}  # noq
 out["robust_stated_and_all"] = sorted(list(p) for p in sig("stated") & sig("all"))
 out["robust_after_fixes"] = sorted(list(p) for p in sig("stated_clean") & sig("all_clean"))
 out["afh_inputs"] = AI.inputs_label(OUT.parent)
-(OUT / "cooccurrence.json").write_text(json.dumps(out, indent=1) + "\n")
+(OUT / "cooccurrence.json").write_text(json.dumps(out, indent=1, allow_nan=False) + "\n")
 print({k: (v["significant_n"] if isinstance(v, dict) and "significant_n" in v else "…") for k, v in out.items()})

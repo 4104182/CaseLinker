@@ -149,7 +149,7 @@ if __name__ == "__main__":
         print("Refusing to write non-AfH-2.0 outputs into the shipped numbers/ folder; set AFH_OUT elsewhere.", file=sys.stderr)
         sys.exit(3)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "RUN_INPUTS.json").write_text(json.dumps({k: v for k, v in ident.items() if k not in ("db", "pacer")}, indent=1) + "\n")
+    (out / "RUN_INPUTS.json").write_text(json.dumps({k: v for k, v in ident.items() if k not in ("db", "pacer")}, indent=1, allow_nan=False) + "\n")
     if not ident["afh_2_0_snapshot"]:
         print("WARNING: these inputs are NOT the AfH 2.0 snapshot "
               f"(db match {ident['db_matches_afh_2_0']}, PACER match {ident['pacer_matches_afh_2_0']}). "

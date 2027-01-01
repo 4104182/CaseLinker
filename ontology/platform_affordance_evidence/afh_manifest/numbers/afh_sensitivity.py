@@ -113,7 +113,7 @@ report = {"afh_inputs": AI.inputs_label(OUT), "base": {"n_min": hr.N_MIN, "k": h
 control = diff(base_v, verdicts(run()))
 report["control_unchanged_rerun"] = {"reproduces_committed": not (control["verdicts_changed"] or control["counts_changed"]), **control}
 if not report["control_unchanged_rerun"]["reproduces_committed"]:
-    (OUT / "afh_sensitivity.json").write_text(json.dumps(report, indent=1, sort_keys=True) + "\n")
+    (OUT / "afh_sensitivity.json").write_text(json.dumps(report, indent=1, sort_keys=True, allow_nan=False) + "\n")
     sys.exit("control rerun does not reproduce harm_closed/: check AFH_DB is the analysis DB run_all.sh built")
 print("control reproduces committed", flush=True)
 
@@ -162,7 +162,7 @@ report["not_run"] = {
     "primary_interaction_reaudit": "needs a per-row classification of each platform's primary interaction under the README rule; a method decision, proposed, not run",
     "later_stage_records": "no definition of a stage record exists in this code; needs a definition before it can run",
 }
-(OUT / "afh_sensitivity.json").write_text(json.dumps(report, indent=1, sort_keys=True) + "\n")
+(OUT / "afh_sensitivity.json").write_text(json.dumps(report, indent=1, sort_keys=True, allow_nan=False) + "\n")
 print(json.dumps({"unsourced_verdict_changes": len(report["unsourced_default_on"]["verdicts_changed"]),
                   "single_platform_tested": len(contributing),
-                  "single_platform_changing_recurs_persists": report["single_platform"]["platforms_whose_exclusion_changes_a_recurs_or_persists_verdict"]}))
+                  "single_platform_changing_recurs_persists": report["single_platform"]["platforms_whose_exclusion_changes_a_recurs_or_persists_verdict"]}, allow_nan=False))

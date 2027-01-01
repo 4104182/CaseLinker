@@ -1092,7 +1092,7 @@ def main() -> None:
         candidates = build_candidates.compute_candidates(src)
     finally:
         src.close()
-    Path(CANDIDATES_FILE).write_text(json.dumps(candidates, indent=2), encoding="utf-8")
+    Path(CANDIDATES_FILE).write_text(json.dumps(candidates, indent=2, allow_nan=False), encoding="utf-8")
 
     case_to_platforms: Dict[str, List[str]] = defaultdict(list)
     for entry in candidates["flat"]:
@@ -1199,7 +1199,7 @@ def main() -> None:
         "db_gaps": all_db_gaps,
     }
     (OUTPUT_DIR / "platform_affordance_evidence.json").write_text(
-        json.dumps(evidence_out, indent=2), encoding="utf-8"
+        json.dumps(evidence_out, indent=2, allow_nan=False), encoding="utf-8"
     )
     print("Wrote platform_affordance_evidence.json", flush=True)
 

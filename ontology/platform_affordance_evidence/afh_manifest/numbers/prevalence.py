@@ -36,7 +36,7 @@ for s in ("stated", "all"):
     cases[s] = {"cases": len(deg), "exactly_1": sum(1 for v in deg.values() if v == 1), "two_plus": sum(1 for v in deg.values() if v >= 2)}
 out["named_platforms_per_case"] = cases
 out["afh_inputs"] = AI.inputs_label(OUT)
-(OUT / "prevalence.json").write_text(json.dumps(out, indent=1) + "\n")
-print(json.dumps({"records": out["records"], "by_tier": out["records_by_tier"], "per_case": cases}, indent=0))
+(OUT / "prevalence.json").write_text(json.dumps(out, indent=1, allow_nan=False) + "\n")
+print(json.dumps({"records": out["records"], "by_tier": out["records_by_tier"], "per_case": cases}, indent=0, allow_nan=False))
 for c, row in out["classes"].items():
     print(c, {lv: (row[lv]["records"], row[lv]["by_tier"]["stated"]["records"], row[lv]["by_tier"]["inferred"]["records"], row[lv]["by_tier"]["named_only"]["records"]) for lv in LEVELS})

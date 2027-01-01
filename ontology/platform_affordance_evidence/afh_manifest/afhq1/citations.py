@@ -73,4 +73,4 @@ def load(path: Path) -> List[Citation]:
 
 def dump(citations: Iterable[Citation], path: Path) -> None:
     rows = sorted((c.to_json() for c in citations), key=lambda r: (r["purpose"], r["case_id"]))
-    path.write_text(json.dumps(rows, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(rows, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")

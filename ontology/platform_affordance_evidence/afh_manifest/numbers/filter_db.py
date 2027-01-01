@@ -73,5 +73,5 @@ if __name__ == "__main__":
         **info,
         "analysis_db_sha256": AI.sha256_file(dest),
     }
-    (out / "RUN_INPUTS.json").write_text(json.dumps(run, indent=1) + "\n")
+    (out / "RUN_INPUTS.json").write_text(json.dumps(run, indent=1, allow_nan=False) + "\n")
     print(dest)

@@ -50,4 +50,4 @@ harm_release.OUT = OUT / "harm_closed"
 closed_summary = harm_release.build(AI.DB, log=lambda *_: None)
 
 print(json.dumps({"snapshot": ident, "codebook": pl.Codebook.load().version,
-                  "registry": pl.load_yaml("platforms.yaml")["version"]}, indent=1, default=str)[:1500])
+                  "registry": pl.load_yaml("platforms.yaml")["version"]}, indent=1, default=str, allow_nan=False)[:1500])

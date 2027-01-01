@@ -437,7 +437,7 @@ def _write_selection_output(
     if extra:
         out.update(extra)
     (ONTOLOGY / "pools" / "big_bang_ids.txt").write_text("\n".join(ids) + "\n")
-    (ONTOLOGY / "big_bang_cases.json").write_text(json.dumps(out, indent=2))
+    (ONTOLOGY / "big_bang_cases.json").write_text(json.dumps(out, indent=2, allow_nan=False))
     print(f"\nWrote {len(ids)} cases → big_bang_ids.txt (target {target_n}, mode={mode})")
     print("Bucket counts:", out["bucket_counts"])
     print("Top sources:", Counter(picked[c]["source"] for c in ids).most_common(12))

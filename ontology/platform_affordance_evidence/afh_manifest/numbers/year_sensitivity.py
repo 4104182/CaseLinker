@@ -83,5 +83,5 @@ for c in classes:
     "verdict_changes": changes,
     "values_with_and_without_flagged": side,
     "afh_inputs": AI.inputs_label(OUT),
-}, indent=1, sort_keys=True) + "\n")
-print(json.dumps({"flagged_left_out": len(flagged), "verdict_changes": len(changes)}))
+}, indent=1, sort_keys=True, allow_nan=False) + "\n")
+print(json.dumps({"flagged_left_out": len(flagged), "verdict_changes": len(changes)}, allow_nan=False))

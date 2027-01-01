@@ -123,7 +123,7 @@ def main(argv=None) -> int:
         print("identical" if not diff else f"differs: {diff}")
         return 0 if not diff else 1
     ident = build.build(public=args.public)
-    print(json.dumps({k: ident[k] for k in ("dataset_identity", "case_count", "git", "configs")}, indent=1))
+    print(json.dumps({k: ident[k] for k in ("dataset_identity", "case_count", "git", "configs")}, indent=1, allow_nan=False))
     return 0
 
 
