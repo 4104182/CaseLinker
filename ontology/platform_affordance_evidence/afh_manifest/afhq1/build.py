@@ -96,12 +96,12 @@ def sha_file(path: Path) -> str:
 
 
 def git_head() -> Dict[str, Any]:
-    head = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    head = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True, timeout=15).stdout.strip()
     dirty = subprocess.run(["git", "-C", str(REPO), "status", "--porcelain", "--", "ontology/platform_affordance_evidence/afh_manifest/afhq1",
                             "ontology/platform_affordance_evidence/afh_manifest/config", "ontology/platform_affordance_evidence/platform_affordance_evidence.py",
                             "ontology/platform_affordance_evidence/build_candidates.py",
                             "src/processing/pattern/temporal_tags.py"],
-                           capture_output=True, text=True).stdout.strip()
+                           capture_output=True, text=True, timeout=15).stdout.strip()
     return {"commit": head, "code_dirty": bool(dirty)}
 
 

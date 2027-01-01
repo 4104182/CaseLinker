@@ -51,8 +51,9 @@ def git_code_revision(repo_root: Path) -> str:
             cwd=repo_root,
             text=True,
             stderr=subprocess.DEVNULL,
+            timeout=15,
         ).strip()
-    except (OSError, subprocess.CalledProcessError):
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
         return "unknown"
 
 
@@ -64,12 +65,13 @@ def git_recorded_at(repo_root: Path) -> str:
             cwd=repo_root,
             text=True,
             stderr=subprocess.DEVNULL,
+            timeout=15,
         ).strip()
         parsed = datetime.fromisoformat(raw)
         if parsed.tzinfo is None:
             parsed = parsed.replace(tzinfo=timezone.utc)
         return parsed.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    except (OSError, subprocess.CalledProcessError, ValueError):
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError):
         return "1970-01-01T00:00:00Z"
 
 

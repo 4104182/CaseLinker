@@ -167,7 +167,7 @@ def check_urls(timeout: int = 12) -> dict:
     def status(url: str) -> str:
         for method in ("-I", "-r0-0"):
             out = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "-L", "--max-time", str(timeout),
-                                  "-A", "Mozilla/5.0 (research link check)", method, url], capture_output=True, text=True)
+                                  "-A", "Mozilla/5.0 (research link check)", method, url], capture_output=True, text=True, timeout=max(5, int(timeout) + 5))
             code = out.stdout.strip() or "000"
             if code.startswith(("2", "3")):
                 return code

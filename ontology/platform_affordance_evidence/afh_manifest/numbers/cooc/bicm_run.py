@@ -110,16 +110,17 @@ def run(edge_set: str) -> dict:
     }
 
 
-res = {s: run(s) for s in ("stated", "all")}
-st = {tuple(x["pair"]) for x in res["stated"]["significant"]}
-al = {tuple(x["pair"]) for x in res["all"]["significant"]}
-res["robust_both"] = sorted(list(p) for p in st & al)
-res["stated_only"] = sorted(list(p) for p in st - al)
-res["all_only"] = sorted(list(p) for p in al - st)
-res["afh_inputs"] = AI.inputs_label(OUT.parent)
-(OUT / "bicm_results.json").write_text(json.dumps(res, indent=1) + "\n")
-for s in ("stated", "all"):
-    r = res[s]
-    print(s, {k: r[k] for k in ("cases", "platforms", "edges", "pairs_tested", "pairs_with_cooccurrence", "fit_degree_error", "package_crosscheck")},
-          "significant:", len(r["significant"]))
-print("robust (both):", len(res["robust_both"]), "| stated only:", len(res["stated_only"]), "| all only:", len(res["all_only"]))
+if __name__ == "__main__":
+    res = {s: run(s) for s in ("stated", "all")}
+    st = {tuple(x["pair"]) for x in res["stated"]["significant"]}
+    al = {tuple(x["pair"]) for x in res["all"]["significant"]}
+    res["robust_both"] = sorted(list(p) for p in st & al)
+    res["stated_only"] = sorted(list(p) for p in st - al)
+    res["all_only"] = sorted(list(p) for p in al - st)
+    res["afh_inputs"] = AI.inputs_label(OUT.parent)
+    (OUT / "bicm_results.json").write_text(json.dumps(res, indent=1) + "\n")
+    for s in ("stated", "all"):
+        r = res[s]
+        print(s, {k: r[k] for k in ("cases", "platforms", "edges", "pairs_tested", "pairs_with_cooccurrence", "fit_degree_error", "package_crosscheck")},
+              "significant:", len(r["significant"]))
+    print("robust (both):", len(res["robust_both"]), "| stated only:", len(res["stated_only"]), "| all only:", len(res["all_only"]))

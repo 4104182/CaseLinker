@@ -62,7 +62,7 @@ def refresh_platform_affordance_evidence(root: Path | None = None) -> dict:
     rebuilt = False
     if decision == "rebuild":
         completed = subprocess.run([sys.executable, str(builder)], cwd=root,
-                                   env={**os.environ, "CASELINKER_DB": str(database)})
+                                   env={**os.environ, "CASELINKER_DB": str(database)}, timeout=600)
         if completed.returncode != 0:
             raise RuntimeError(f"evidence builder exited {completed.returncode}")
         rebuilt = True

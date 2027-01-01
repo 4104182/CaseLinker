@@ -1,15 +1,9 @@
-"""Permanent AST guard tests from C1 static security audit."""
+"""Permanent repo-wide AST guard tests (C1 + C2)."""
 import ast
 from pathlib import Path
 import unittest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-
-HARDENED_SUBPROCESS_FILES = (
-    "src/processing/document_kinds/pacer.py",
-    "src/storage/provenance.py",
-    "state_machines/coding/preflight.py",
-)
 
 
 def _call_name(node: ast.AST) -> str:
@@ -65,24 +59,33 @@ class TestC1AstSecurityGuards(unittest.TestCase):
                         violations.append(f"{rel}:{node.lineno}: {name} missing timeout=")
         self.assertEqual(violations, [], "HTTP timeout guard violations:\n" + "\n".join(violations))
 
-    def test_hardened_files_no_exec_and_bounded_subprocess(self):
+    def test_no_subprocess_without_timeout_or_dangerous_calls_repo_wide(self):
         violations = []
-        cfg_file = REPO_ROOT / "ontology/pipeline/features_to_cac.py"
-        cfg_tree = ast.parse(cfg_file.read_text(encoding="utf-8"), filename=str(cfg_file))
-        for node in ast.walk(cfg_tree):
-            if isinstance(node, ast.Call) and _call_name(node.func) in ("eval", "exec"):
-                violations.append(f"ontology/pipeline/features_to_cac.py:{node.lineno}: forbidden {_call_name(node.func)}")
-
-        for rel in HARDENED_SUBPROCESS_FILES:
-            path = REPO_ROOT / rel
-            tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
+        for path in _active_non_test_py_files():
+            rel = path.relative_to(REPO_ROOT).as_posix()
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"), filename=rel)
             for node in ast.walk(tree):
-                if isinstance(node, ast.Call):
-                    name = _call_name(node.func)
-                    if name in ("subprocess.run", "subprocess.check_output", "subprocess.check_call"):
-                        if not _has_kw(node, "timeout"):
-                            violations.append(f"{rel}:{node.lineno}: {name} missing timeout=")
-        self.assertEqual(violations, [], "Hardened C1 guard violations:\n" + "\n".join(violations))
+                if not isinstance(node, ast.Call):
+                    continue
+                name = _call_name(node.func)
+                if name in ("subprocess.run", "subprocess.check_output", "subprocess.check_call"):
+                    if not _has_kw(node, "timeout"):
+                        violations.append(f"{rel}:{node.lineno}: {name} missing timeout=")
+                if name in ("eval", "exec", "pickle.load", "pickle.loads", "os.system"):
+                    violations.append(f"{rel}:{node.lineno}: forbidden {name}")
+                if name == "yaml.load":
+                    safe = any(
+                        kw.arg == "Loader" and _call_name(kw.value).endswith(("SafeLoader", "CSafeLoader"))
+                        for kw in node.keywords
+                    )
+                    if not safe:
+                        violations.append(f"{rel}:{node.lineno}: unsafe yaml.load without SafeLoader")
+                if any(
+                    kw.arg == "shell" and isinstance(kw.value, ast.Constant) and kw.value.value is True
+                    for kw in node.keywords
+                ):
+                    violations.append(f"{rel}:{node.lineno}: {name} uses shell=True")
+        self.assertEqual(violations, [], "Repo-wide C2 AST guard violations:\n" + "\n".join(violations))
 
 
 if __name__ == "__main__":
