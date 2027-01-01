@@ -3048,9 +3048,17 @@ class CaseToCAC:
             try:
                 cfg_path = _REPO_ROOT / "config.py"
                 if cfg_path.is_file():
-                    cfg_ns: Dict[str, Any] = {}
-                    exec(cfg_path.read_text(encoding="utf-8"), cfg_ns)
-                    configured = cfg_ns.get("DATABASE_PATH")
+                    import ast as _ast
+                    cfg_tree = _ast.parse(cfg_path.read_text(encoding="utf-8"), filename=str(cfg_path))
+                    configured = None
+                    for _node in cfg_tree.body:
+                        if isinstance(_node, _ast.Assign):
+                            for _t in _node.targets:
+                                if isinstance(_t, _ast.Name) and _t.id == "DATABASE_PATH":
+                                    try:
+                                        configured = _ast.literal_eval(_node.value)
+                                    except (ValueError, TypeError):
+                                        configured = None
                     if configured:
                         candidate = Path(configured)
                         if not candidate.is_absolute():

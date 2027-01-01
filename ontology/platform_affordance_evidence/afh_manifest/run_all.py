@@ -44,7 +44,7 @@ def fetch_era(era: str) -> None:
     snapshot.DATA.mkdir(parents=True, exist_ok=True)
     tmp = snapshot.SNAPSHOT.with_suffix(".download")
     h = hashlib.sha256()
-    with urllib.request.urlopen(req) as resp, tmp.open("wb") as f:
+    with urllib.request.urlopen(req, timeout=60) as resp, tmp.open("wb") as f:
         for chunk in iter(lambda: resp.read(1 << 20), b""):
             h.update(chunk)
             f.write(chunk)
