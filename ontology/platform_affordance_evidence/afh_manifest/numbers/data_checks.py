@@ -11,6 +11,11 @@ import sqlite3
 import sys
 from pathlib import Path
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import afh_inputs as AI  # noqa: E402
@@ -22,7 +27,7 @@ pe = pl.evidence_module()
 db = sqlite3.connect(f"file:{AI.DB}?mode=ro", uri=True)
 text = {i: re.sub(r"[ \t]+", " ", t or "") for i, t in db.execute("select id, json_extract(raw_data,'$.case_text') from cases")}
 recs = list(csv.DictReader(open(OUT / "build/records.csv")))
-manifest = json.loads((OUT / "build/manifest.json").read_text())["platforms"]
+manifest = json.loads((OUT / "build/manifest.json").read_text(), parse_constant=_reject_json_constant)["platforms"]
 out = {}
 
 # ---- 1. boilerplate-only platform tags
@@ -68,7 +73,7 @@ out["1_boilerplate"] = {
 # ---- 2. Facebook inside "Facebook Messenger" (corrected at load by afhq1/labels.py; counted here from the raw DB labels)
 from afhq1.labels import facebook_only_inside_messenger  # noqa: E402
 raw_text = {i: t or "" for i, t in db.execute("select id, json_extract(raw_data,'$.case_text') from cases")}
-raw_labels = {i: json.loads(p or "[]") for i, p in db.execute("select id, platforms_used from cases")}
+raw_labels = {i: json.loads(p or "[]", parse_constant=_reject_json_constant) for i, p in db.execute("select id, platforms_used from cases")}
 corpus_fb = [i for i, ls in raw_labels.items() if "Facebook" in ls]
 corpus_dbl = sorted(i for i in corpus_fb if facebook_only_inside_messenger(raw_labels[i], raw_text[i]))
 q1_ids = set(by_case)
@@ -86,7 +91,7 @@ out["2_facebook"] = {
 # ---- 3. BiCM power: cases naming 2+ platforms
 power = {}
 for s in ("stated", "all"):
-    m = json.loads((OUT / f"cooc/matrix_{s}.json").read_text())
+    m = json.loads((OUT / f"cooc/matrix_{s}.json").read_text(), parse_constant=_reject_json_constant)
     deg = collections.Counter(c for c, _ in m["edges"])
     power[s] = {"cases": len(deg), "cases_2plus": sum(1 for v in deg.values() if v >= 2),
                 "cases_3plus": sum(1 for v in deg.values() if v >= 3),

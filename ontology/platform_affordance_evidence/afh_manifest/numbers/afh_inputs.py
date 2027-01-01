@@ -22,6 +22,11 @@ import sqlite3
 from pathlib import Path
 from typing import Optional
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 AFH = HERE.parent
@@ -51,14 +56,14 @@ def sha256_tree(root: Path) -> str:
 
 def identity(db: Path = COLLECTED, pacer: Path = PACER, snapshot_file: Path = SNAPSHOT_FILE) -> dict:
     """Hashes of the inputs and whether each matches the AfH 2.0 snapshot."""
-    ref = json.loads(snapshot_file.read_text())
+    ref = json.loads(snapshot_file.read_text(), parse_constant=_reject_json_constant)
     con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     try:
         cases = con.execute("select count(*) from cases").fetchone()[0]
     finally:
         con.close()
     db_sha, pacer_sha = sha256_file(db), sha256_tree(pacer)
-    manifest = json.loads((pacer / "manifest.json").read_text())
+    manifest = json.loads((pacer / "manifest.json").read_text(), parse_constant=_reject_json_constant)
     out = {
         "db": str(db), "db_sha256": db_sha, "db_cases": cases,
         "pacer": str(pacer), "pacer_release": manifest.get("release_id"), "pacer_sha256": pacer_sha,
@@ -95,7 +100,7 @@ def allow_other_inputs() -> bool:
 
 def run_inputs(out: Path) -> dict:
     """RUN_INPUTS.json written by `python afh_inputs.py` at the start of run_all.sh."""
-    return json.loads((out / "RUN_INPUTS.json").read_text())
+    return json.loads((out / "RUN_INPUTS.json").read_text(), parse_constant=_reject_json_constant)
 
 
 def inputs_label(out: Optional[Path] = None):

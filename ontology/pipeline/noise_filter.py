@@ -24,6 +24,11 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -218,8 +223,8 @@ class NoiseFilter:
                         return v
             if isinstance(blob, str):
                 try:
-                    d = json.loads(blob)
-                except json.JSONDecodeError:
+                    d = json.loads(blob, parse_constant=_reject_json_constant)
+                except (json.JSONDecodeError, ValueError):
                     continue
                 if isinstance(d, dict):
                     for k in ("case_text", "raw_text", "text"):
@@ -235,8 +240,8 @@ class NoiseFilter:
             return ef
         if isinstance(ef, str):
             try:
-                return json.loads(ef)
-            except json.JSONDecodeError:
+                return json.loads(ef, parse_constant=_reject_json_constant)
+            except (json.JSONDecodeError, ValueError):
                 return {}
         return {}
 
@@ -245,8 +250,8 @@ class NoiseFilter:
         p = case.get("platforms_used") or []
         if isinstance(p, str):
             try:
-                p = json.loads(p)
-            except json.JSONDecodeError:
+                p = json.loads(p, parse_constant=_reject_json_constant)
+            except (json.JSONDecodeError, ValueError):
                 p = []
         return [str(x) for x in p] if isinstance(p, list) else []
 

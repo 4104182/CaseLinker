@@ -24,6 +24,11 @@ from typing import Any, Dict, List
 
 import sys
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_candidates import SUBSETS  # noqa: E402
 
@@ -41,7 +46,7 @@ class Q2EvidenceExtractor:
         if not self.candidates_path.is_file():
             return {"flat": [], "by_subset": {sid: [] for sid in SUBSETS}}
         with open(self.candidates_path, encoding="utf-8") as f:
-            return json.load(f)
+            return json.load(f, parse_constant=_reject_json_constant)
 
     def process_case(
         self, case_id: str, subsets: List[str], case_text: str

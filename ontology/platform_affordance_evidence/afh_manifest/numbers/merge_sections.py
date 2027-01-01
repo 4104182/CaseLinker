@@ -5,11 +5,16 @@ import sqlite3
 import sys
 from pathlib import Path
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import afh_inputs as AI  # noqa: E402
 OUT = AI.out_dir()
-J = lambda p: json.loads((OUT / p).read_text())  # noqa: E731
+J = lambda p: json.loads((OUT / p).read_text(), parse_constant=_reject_json_constant)  # noqa: E731
 d = J("numbers.json")
 cooc = J("cooc/cooccurrence.json")
 d["10_cooccurrence_bicm"] = cooc

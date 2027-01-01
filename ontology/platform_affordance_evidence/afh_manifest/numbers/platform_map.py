@@ -15,6 +15,11 @@ import json
 import sys
 from pathlib import Path
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import afh_inputs as AI  # noqa: E402
@@ -25,10 +30,10 @@ PINNED = AI.REPO / "ontology" / "platform_affordance_evidence" / "platform_affor
 
 
 def build() -> dict:
-    inventory = json.loads((OUT / "build" / "inventory.json").read_text())
+    inventory = json.loads((OUT / "build" / "inventory.json").read_text(), parse_constant=_reject_json_constant)
     rows = list(csv.DictReader(open(OUT / "build" / "records.csv", newline="")))
     types = {}
-    for rec in json.loads(PUBLISHED.read_text())["records"]:
+    for rec in json.loads(PUBLISHED.read_text(), parse_constant=_reject_json_constant)["records"]:
         types.setdefault(rec["platform"], rec.get("platform_type") or "Unknown")
     records = [{"case_id": r["case_id"], "platform": r["platform"], "platform_type": types.get(r["platform"], "Unknown"),
                 "stated_vs_inferred": r["tier_linewrap"]}

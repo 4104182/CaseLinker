@@ -23,6 +23,11 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 DB = os.environ.get("CASELINKER_DB", "caselinker.db")
 CANDIDATES_FILE = "ontology/platform_affordance_evidence/candidates.json"
 OUTPUT_DIR = Path("ontology/platform_affordance_evidence")
@@ -1119,7 +1124,7 @@ def main() -> None:
         ).fetchall()
         for row in rows:
             db_rows[row[0]] = row[1] or ""
-            stored_spans[row[0]] = json.loads(row[2]) if row[2] else None
+            stored_spans[row[0]] = json.loads(row[2], parse_constant=_reject_json_constant) if row[2] else None
     corpus_identity = None
     try:
         run_dir = Path(__file__).resolve().parents[2] / "run"

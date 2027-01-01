@@ -68,6 +68,11 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Dict, FrozenSet, List, Optional, Set, Tuple
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ONTOLOGY = REPO_ROOT / "ontology"
 GRAPH_DIR = ONTOLOGY / "graph_output"
@@ -156,8 +161,8 @@ def case_text(case: Dict[str, Any]) -> str:
     raw = case.get("raw_data")
     if isinstance(raw, str):
         try:
-            raw = json.loads(raw)
-        except json.JSONDecodeError:
+            raw = json.loads(raw, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, ValueError):
             return ""
     if isinstance(raw, dict):
         return str(raw.get("case_text") or "")

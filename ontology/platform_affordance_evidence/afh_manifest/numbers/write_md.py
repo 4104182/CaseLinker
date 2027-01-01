@@ -3,11 +3,16 @@ import json
 import sys
 from pathlib import Path
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import afh_inputs as AI  # noqa: E402
 OUT = AI.out_dir()
-d = json.loads((OUT / "numbers.json").read_text())
+d = json.loads((OUT / "numbers.json").read_text(), parse_constant=_reject_json_constant)
 c, r2, r3, r4, r5, r6, r7, r8, r9 = (d[k] for k in ("1_cover", "2_recurrence", "3_contact_discovery_g1", "4_affordance_harm",
                                                     "5_q1", "6_families", "7_pacer", "8_limitations", "9_duplicate_pair"))
 H = ["h1_contact_sexual_abuse", "h2_depicted_in_abuse_imagery", "h3_imagery_circulated", "h4_coerced_by_exposure_threat",

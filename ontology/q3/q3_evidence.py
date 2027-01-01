@@ -20,6 +20,11 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_candidates import INTERVENTION_POINTS  # noqa: E402
 
@@ -37,7 +42,7 @@ class Q3EvidenceExtractor:
         if not self.candidates_path.is_file():
             return {"flat": [], "by_point": {pid: [] for pid in INTERVENTION_POINTS}}
         with open(self.candidates_path, encoding="utf-8") as f:
-            return json.load(f)
+            return json.load(f, parse_constant=_reject_json_constant)
 
     def process_case(
         self, case_id: str, points: List[str], case_text: str

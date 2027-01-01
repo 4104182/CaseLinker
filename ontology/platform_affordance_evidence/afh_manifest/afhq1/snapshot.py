@@ -21,6 +21,11 @@ from typing import Any, Dict, Iterator, Optional
 
 from .labels import correct_platform_labels
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 HERE = Path(__file__).resolve().parent
 RESEARCH = HERE.parent
 REPO = RESEARCH.parents[2]
@@ -158,9 +163,9 @@ def iter_cases(conn: sqlite3.Connection) -> Iterator[Dict[str, Any]]:
         cid, source, url, year, text, plats, topics, spans = row
         yield {
             "id": cid, "source": source, "source_url": url, "pub_year": year, "text": text or "",
-            "platforms": correct_platform_labels(json.loads(plats or "[]"), text or ""),
-            "topics": json.loads(topics or "[]"),
-            "person_spans": json.loads(spans) if spans else None,
+            "platforms": correct_platform_labels(json.loads(plats or "[]", parse_constant=_reject_json_constant), text or ""),
+            "topics": json.loads(topics or "[]", parse_constant=_reject_json_constant),
+            "person_spans": json.loads(spans, parse_constant=_reject_json_constant) if spans else None,
         }
 
 
@@ -172,7 +177,7 @@ def _jsonl(path: Path, rows) -> None:
 
 def _read_jsonl(path: Path):
     with path.open(encoding="utf-8") as f:
-        return [json.loads(line) for line in f if line.strip()]
+        return [json.loads(line, parse_constant=_reject_json_constant) for line in f if line.strip()]
 
 
 def write_public(out: Path, meta: Dict[str, str], cases, fingerprints: Dict[str, str],
@@ -198,7 +203,7 @@ def load_public(src: Path = PUBLIC):
 
     if not (src / "meta.json").is_file():
         raise FileNotFoundError(f"{src} has no public snapshot. Build once from data/snapshot.sqlite to write it.")
-    meta = json.loads((src / "meta.json").read_text(encoding="utf-8"))
+    meta = json.loads((src / "meta.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     rows = _read_jsonl(src / "cases.jsonl")
     cases = [{k: r[k] for k in PUBLIC_CASE_FIELDS if k != "fingerprint"} | {"text": None, "person_spans": None}
              for r in rows]

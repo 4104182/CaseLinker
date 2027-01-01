@@ -9,6 +9,11 @@ import json
 from pathlib import Path
 from typing import Any, List
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 CLASSES = ("Anonymity", "Ephemerality", "ContactDiscovery", "UnmonitoredCommunication",
            "DistributionInfrastructure", "GenerativeSynthesis")
 CLASS_TEX = {"Anonymity": "Anonymity", "Ephemerality": "Ephemerality", "ContactDiscovery": "Contact discovery",
@@ -38,7 +43,7 @@ def tabular(cols: str, header: List[str], rows: List[List[Any]], note: str = "")
 
 
 def write(out: Path) -> List[Path]:
-    j = lambda n: json.loads((out / n).read_text(encoding="utf-8"))  # noqa: E731
+    j = lambda n: json.loads((out / n).read_text(encoding="utf-8"), parse_constant=_reject_json_constant)  # noqa: E731
     inv, cov, rec, man, ex = (j(n) for n in ("inventory.json", "affordance_coverage.json", "recurrence.json",
                                              "manifest.json", "exemplar_inventory.json"))
     d = inv["denominators"]

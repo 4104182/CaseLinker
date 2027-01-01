@@ -32,6 +32,11 @@ from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from .snapshot import REPO
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 JUNE_COMMIT = "24b31e9cd"  # AfH 1.0 Q1 outputs (generated 2026-06-18, committed 2026-06-22)
 JUNE_EVIDENCE = "ontology/q1/q1_evidence.json"
 JUNE_CANDIDATES = "ontology/q1/candidates.json"
@@ -51,7 +56,7 @@ _ID = re.compile(r"^(?P<org>.+?)_(?P<year>\d{4})_(?P<num>\d+)$")
 def git_json(commit: str, path: str) -> dict:
     out = subprocess.run(["git", "-C", str(REPO), "show", f"{commit}:{path}"],
                          check=True, capture_output=True, timeout=15)
-    return json.loads(out.stdout)
+    return json.loads(out.stdout, parse_constant=_reject_json_constant)
 
 
 def org_of(case_id: str) -> str:

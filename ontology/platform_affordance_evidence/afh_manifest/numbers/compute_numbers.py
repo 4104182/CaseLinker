@@ -12,6 +12,11 @@ import sqlite3
 import sys
 from pathlib import Path
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import afh_inputs as AI  # noqa: E402
@@ -27,7 +32,7 @@ for sub in ("src/storage", "src/processing", "src/processing/pattern", "src"):
 DB = AI.DB
 PACER = AI.PACER
 db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
-J = lambda p: json.loads((OUT / p).read_text())  # noqa: E731
+J = lambda p: json.loads((OUT / p).read_text(), parse_constant=_reject_json_constant)  # noqa: E731
 out = {"inputs": {}}
 
 # ---------------------------------------------------------------- inputs
@@ -37,7 +42,7 @@ out["inputs"] = {
     "collected_corpus_cases": sqlite3.connect(f"file:{AI.COLLECTED}?mode=ro", uri=True).execute("select count(*) from cases").fetchone()[0],
     "codebook": pl.Codebook.load().version,
     "registry": pl.load_yaml("platforms.yaml")["version"],
-    "pacer_release": json.loads((PACER / "manifest.json").read_text())["release_id"],
+    "pacer_release": json.loads((PACER / "manifest.json").read_text(), parse_constant=_reject_json_constant)["release_id"],
     "snapshot_identity": J("build/RUN_IDENTITY.json").get("dataset_identity"),
     **AI.run_inputs(OUT),
 }
@@ -57,7 +62,7 @@ cases = store.get_all_cases(include_raw_data=False)
 def parse_field(field):
     if isinstance(field, str):
         try:
-            return json.loads(field)
+            return json.loads(field, parse_constant=_reject_json_constant)
         except Exception:
             return []
     return field if field else []
@@ -114,12 +119,12 @@ pub_years = [y for y in pub_year_of.values() if y]
 year_corrections = {cid: [f["stored"], f["corrected"]] for cid, f in sorted(_fixes.items())}
 denoms = J("build/inventory.json")["denominators"]
 
-pacer = json.loads((PACER / "manifest.json").read_text())
-bundles = [json.loads(p.read_text()) for p in sorted((PACER / "cases").glob("*.json"))]
+pacer = json.loads((PACER / "manifest.json").read_text(), parse_constant=_reject_json_constant)
+bundles = [json.loads(p.read_text(), parse_constant=_reject_json_constant) for p in sorted((PACER / "cases").glob("*.json"))]
 doc_types = collections.Counter(d["doc_type"] for b in bundles for d in b["documents"])
 # Text-free per-case document-type inventory: ships, so public document counts reproduce without the bundles.
 (OUT / "pacer_doc_types.json").write_text(json.dumps({
-    "release": json.loads((PACER / "manifest.json").read_text())["release_id"],
+    "release": json.loads((PACER / "manifest.json").read_text(), parse_constant=_reject_json_constant)["release_id"],
     "afh_inputs": AI.inputs_label(OUT),
     "cases": {b["case_id"]: dict(sorted(collections.Counter(d["doc_type"] for d in b["documents"]).items())) for b in bundles},
 }, indent=1, sort_keys=True) + "\n")
@@ -238,8 +243,8 @@ coded = {"with_p2p": set(), "without_p2p": set()}
 cd = {"with_p2p": set(), "without_p2p": set()}
 cd_p2p_only = set()
 for cid, raw, plats in db.execute("select id, raw_data, platforms_used from cases order by id"):
-    raw = json.loads(raw or "{}")
-    labels_ = [p for p in correct_platform_labels(json.loads(plats or "[]"), raw.get("case_text") or "")
+    raw = json.loads(raw or "{}", parse_constant=_reject_json_constant)
+    labels_ = [p for p in correct_platform_labels(json.loads(plats or "[]", parse_constant=_reject_json_constant), raw.get("case_text") or "")
                if pl.platform_info(p, registry).status != "excluded"]
     if not labels_:
         continue
@@ -322,8 +327,8 @@ q1_ids = {r["case_id"] for r in recs}
 harm_of = {c["id"]: set(c["harms"]) for c in ch["cases"]}
 topics_of, multi_of = {}, {}
 for cid, t, f in db.execute("select id, case_topics, extracted_features from cases"):
-    topics_of[cid] = set(json.loads(t or "[]"))
-    multi_of[cid] = bool((json.loads(f or "{}") or {}).get("multi_defendant_operation"))
+    topics_of[cid] = set(json.loads(t or "[]", parse_constant=_reject_json_constant))
+    multi_of[cid] = bool((json.loads(f or "{}", parse_constant=_reject_json_constant) or {}).get("multi_defendant_operation"))
 from afhq1.labels import names_enterprise_charge  # noqa: E402
 enterprise_of = {cid: names_enterprise_charge(t) for cid, t in db.execute("select id, json_extract(raw_data,'$.case_text') from cases")}
 fam = {
@@ -349,7 +354,7 @@ out["6_families"] = {
 }
 
 # ---------------------------------------------------------------- 7. PACER
-rep = json.loads((PACER / "report.json").read_text())
+rep = json.loads((PACER / "report.json").read_text(), parse_constant=_reject_json_constant)
 
 
 def walk(o, acc):
@@ -376,7 +381,7 @@ unique_acts, unique_with = set(), set()
 steps_supported = steps_uncertain_only = steps_status_unknown = 0
 unique_supported = set()
 for p in sorted((PACER / "derived").glob("*.direct.json")):
-    derived = json.loads(p.read_text())
+    derived = json.loads(p.read_text(), parse_constant=_reject_json_constant)
     walk(derived, acc)
     for track in derived["tracks"]:
         for chain in track["trajectories"]:

@@ -14,6 +14,11 @@ from pathlib import Path
 
 import yaml
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import afh_inputs as AI  # noqa: E402
@@ -47,7 +52,7 @@ def boilerplate_only(cid: str, platform: str):
 
 
 def write(name, base):
-    m = json.loads((OUT / f"matrix_{base}.json").read_text())
+    m = json.loads((OUT / f"matrix_{base}.json").read_text(), parse_constant=_reject_json_constant)
     kept, dropped = [], []
     for c, p in m["edges"]:
         why = boilerplate_only(c, p)
