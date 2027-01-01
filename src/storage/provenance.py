@@ -527,6 +527,7 @@ def git_code_revision(repo_root: str | Path | None = None) -> str:
             cwd=root,
             text=True,
             stderr=subprocess.DEVNULL,
+            timeout=15,
         ).strip()
         # Uncommitted code under src/ means the run did not execute HEAD as committed.
         dirty = subprocess.check_output(
@@ -534,6 +535,7 @@ def git_code_revision(repo_root: str | Path | None = None) -> str:
             cwd=root,
             text=True,
             stderr=subprocess.DEVNULL,
+            timeout=15,
         ).strip()
         return f"{head}-dirty" if dirty else head
     except (OSError, subprocess.CalledProcessError):

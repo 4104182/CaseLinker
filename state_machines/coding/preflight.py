@@ -135,8 +135,8 @@ def alias_class(left: str, right: str) -> str:
 def _commit_time(repo: Path, rev: str) -> Optional[str]:
     try:
         out = subprocess.check_output(
-            ["git", "show", "-s", "--format=%cI", rev], cwd=repo, text=True, stderr=subprocess.DEVNULL)
-    except (subprocess.CalledProcessError, FileNotFoundError):
+            ["git", "show", "-s", "--format=%cI", rev], cwd=repo, text=True, stderr=subprocess.DEVNULL, timeout=15)
+    except (subprocess.CalledProcessError, FileNotFoundError, subprocess.TimeoutExpired):
         return None
     return out.strip() or None
 
@@ -145,8 +145,8 @@ def _first_commit_time(repo: Path, needle: str) -> Optional[str]:
     try:
         out = subprocess.check_output(
             ["git", "log", "--reverse", "-S", needle, "--format=%cI", "--", "state_machines/coding/workflow.py"],
-            cwd=repo, text=True, stderr=subprocess.DEVNULL)
-    except (subprocess.CalledProcessError, FileNotFoundError):
+            cwd=repo, text=True, stderr=subprocess.DEVNULL, timeout=15)
+    except (subprocess.CalledProcessError, FileNotFoundError, subprocess.TimeoutExpired):
         return None
     lines = [line for line in out.splitlines() if line.strip()]
     return lines[0] if lines else None

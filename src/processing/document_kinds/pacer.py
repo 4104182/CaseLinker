@@ -347,7 +347,10 @@ def _ocr(image: bytes) -> str:
         file.write_bytes(image)
         # One core each. Tesseract's own threads slow each other down when several pages are read at once.
         env = {**os.environ, "OMP_THREAD_LIMIT": "1"}
-        done = subprocess.run(["tesseract", str(file), "stdout", "--psm", "6"], capture_output=True, text=True, env=env)
+        try:
+            done = subprocess.run(["tesseract", str(file), "stdout", "--psm", "6"], capture_output=True, text=True, env=env, timeout=60)
+        except subprocess.TimeoutExpired:
+            return ""
     return done.stdout if done.returncode == 0 else ""
 
 
