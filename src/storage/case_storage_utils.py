@@ -75,7 +75,7 @@ def dumps_json_safe(value: Any) -> str:
 
         return orjson.dumps(value, default=str).decode("utf-8")
     except ImportError:
-        return json.dumps(value, default=str)
+        return json.dumps(value, default=str, allow_nan=False)
 
 
 def investigation_types_for_case(case: Dict[str, Any]) -> List[str]:

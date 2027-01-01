@@ -312,7 +312,7 @@ def main() -> int:
     payload = build_pacer_pool(cases, min_confidence=args.min_confidence)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    args.output.write_text(json.dumps(payload, indent=2, allow_nan=False), encoding="utf-8")
 
     print(f"Wrote {args.output}")
     print(f"  corpus: {payload['total_corpus']} cases")

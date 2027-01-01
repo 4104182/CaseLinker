@@ -49,7 +49,7 @@ def _load(name: str, path: Path):
 
 
 def _digest(value: Any) -> str:
-    blob = json.dumps(value, sort_keys=True, ensure_ascii=False, default=str)
+    blob = json.dumps(value, sort_keys=True, ensure_ascii=False, default=str, allow_nan=False)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
 
 
@@ -151,7 +151,7 @@ def _replay(root: Path, payload: Dict) -> Dict:
             "case_id": doc["case_id"],
             "columns": {k: _digest(v) for k, v in case.items() if k not in _SKIP_KEYS},
             # Values only when asked: the parent asks again for the few cases that moved.
-            **({"values": {k: json.dumps(v, sort_keys=True, ensure_ascii=False, default=str)
+            **({"values": {k: json.dumps(v, sort_keys=True, ensure_ascii=False, default=str, allow_nan=False)
                            for k, v in case.items() if k not in _SKIP_KEYS}} if payload.get("values") else {}),
             "assertions": sorted(
                 [a["field"], a["method"], str(a.get("role")), a.get("span_start"), a.get("span_end")]
@@ -169,7 +169,7 @@ def main() -> int:
     payload = json.load(sys.stdin, parse_constant=_reject_json_constant)
     root = Path(payload["root"])
     run = {"rule": _rule_candidates, "extension": _extension_candidates, "replay": _replay}[payload["mode"]]
-    json.dump(run(root, payload), wire, ensure_ascii=False, default=str)
+    json.dump(run(root, payload), wire, ensure_ascii=False, default=str, allow_nan=False)
     wire.flush()
     return 0
 

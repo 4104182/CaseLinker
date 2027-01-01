@@ -524,7 +524,7 @@ def main() -> None:
             "skipped": sum(1 for note in notes if note.get("decision") == "skip"),
         }
         print(f"  kept {len(urls)} -> {path.name}", file=sys.stderr)
-    REPORT.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    REPORT.write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf-8")
     print(REPORT)
 
 

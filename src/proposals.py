@@ -90,7 +90,7 @@ def insert_proposal(payload: dict, client_ip: str) -> int:
             """,
             (
                 payload["subject"],
-                json.dumps(payload, sort_keys=True),
+                json.dumps(payload, sort_keys=True, allow_nan=False),
                 created.isoformat(),
                 expires.isoformat(),
                 client_ip,

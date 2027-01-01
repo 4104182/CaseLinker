@@ -782,4 +782,4 @@ def resolve_case(
 
 
 def dumps(obj: Any) -> str:
-    return json.dumps(obj, ensure_ascii=False, sort_keys=True, default=str)
+    return json.dumps(obj, ensure_ascii=False, sort_keys=True, default=str, allow_nan=False)

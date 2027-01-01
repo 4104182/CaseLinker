@@ -171,7 +171,7 @@ def write_proposal(proposal: Dict[str, Any], directory: Optional[Path] = None) -
     dest = directory or _PROPOSALS
     dest.mkdir(parents=True, exist_ok=True)
     path = dest / f"{proposal['id']}.json"
-    path.write_text(json.dumps(proposal, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(proposal, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
     return path
 
 

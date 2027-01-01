@@ -420,7 +420,7 @@ def resolve_press_urls(
     resolve_mod = _load_module("resolve_press_urls_mcp", _COLLECTOR / "resolve_press_urls.py")
     records = resolve_mod.build_records(ordered)
     out_path = out / (out_name if out_name.endswith(".json") else f"{_safe_slug(out_name)}.json")
-    out_path.write_text(json.dumps(records, indent=2), encoding="utf-8")
+    out_path.write_text(json.dumps(records, indent=2, allow_nan=False), encoding="utf-8")
 
     return {
         "write": True,

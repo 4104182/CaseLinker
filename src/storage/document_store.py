@@ -205,7 +205,7 @@ def write_document_cases(cursor: Any, cases: Sequence[Dict[str, Any]], dialect: 
             _sql(dialect, f"INSERT INTO document_cases VALUES ({', '.join('?' * 13)})"),
             (
                 case_id, case["document_kind"], case["source"], dates.get("start"), dates.get("end"), case.get("victim_count"),
-                *(json.dumps(case.get(name) or []) for name in _LISTS), json.dumps(features), before[0]["created_at"] if before else now, now,
+                *(json.dumps(case.get(name) or [], allow_nan=False) for name in _LISTS), json.dumps(features, allow_nan=False), before[0]["created_at"] if before else now, now,
             ),
         )
         for position, filing in enumerate(case.get("filings") or ()):
@@ -223,7 +223,7 @@ def write_document_cases(cursor: Any, cases: Sequence[Dict[str, Any]], dialect: 
             _sql(dialect, f"INSERT INTO document_facts VALUES ({', '.join('?' * 11)})"),
             [
                 (
-                    case_id, position, fact["filing_id"], fact["field"], json.dumps(fact["value"], sort_keys=True), fact["standing"], fact.get("count"),
+                    case_id, position, fact["filing_id"], fact["field"], json.dumps(fact["value"], sort_keys=True, allow_nan=False), fact["standing"], fact.get("count"),
                     fact["page"], fact["start"], fact["end"], fact["snippet"],
                 )
                 for position, fact in enumerate(case.get("facts") or ())
@@ -252,10 +252,10 @@ def read_document_cases(cursor: Any, dialect: str = "sqlite", ids: Optional[Sequ
         outcome = case.get("prosecution_outcome") or {}
         case["prosecution_outcome"] = {
             "case_id": case["id"], "status": outcome.get("booking_status"),
-            "charges": json.dumps(outcome.get("charges") or []), "sentences": json.dumps(outcome.get("sentences") or []),
+            "charges": json.dumps(outcome.get("charges") or [], allow_nan=False), "sentences": json.dumps(outcome.get("sentences") or [], allow_nan=False),
         } if outcome else {}
         ages = victim_age_span(case.get("case_demographics"))
-        case["victim_demographics"] = [{"case_id": case["id"], "age_range": json.dumps(ages), "region": None, "anonymized_id": None}] if ages else []
+        case["victim_demographics"] = [{"case_id": case["id"], "age_range": json.dumps(ages, allow_nan=False), "region": None, "anonymized_id": None}] if ages else []
         case["perpetrator_demographics"] = []
         case.update(perpetrator_count=None, source_url=None, tags=[], notes=None)
         case.setdefault("relationship_to_victim", "unknown")

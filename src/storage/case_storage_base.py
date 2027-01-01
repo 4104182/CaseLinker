@@ -92,7 +92,7 @@ def _list(value: Any) -> List[Any]:
 
 
 def _age_range(low: Any, high: Any) -> str:
-    return json.dumps({"min": low, "max": high})
+    return json.dumps({"min": low, "max": high}, allow_nan=False)
 
 
 def _slim_case_groups(case_groups: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -262,13 +262,13 @@ class CaseStorageBase:
             case.get("victim_count"),
             None,   # perpetrator_count
             case.get("relationship_to_victim"),
-            json.dumps(case.get("platforms_used", [])),
-            json.dumps(case.get("severity_indicators", [])),
-            json.dumps(case.get("case_topics", [])),
-            json.dumps(case.get("tags", [])),
+            json.dumps(case.get("platforms_used", []), allow_nan=False),
+            json.dumps(case.get("severity_indicators", []), allow_nan=False),
+            json.dumps(case.get("case_topics", []), allow_nan=False),
+            json.dumps(case.get("tags", []), allow_nan=False),
             case.get("notes"),
-            json.dumps(case.get("raw_data", {})),
-            json.dumps(slim_extracted_features_for_storage(case)),
+            json.dumps(case.get("raw_data", {}), allow_nan=False),
+            json.dumps(slim_extracted_features_for_storage(case), allow_nan=False),
             created_at,
             updated_at,
             case.get("document_version_id") or kept_version_id,
@@ -288,7 +288,7 @@ class CaseStorageBase:
         victims = case.get("case_demographics") or case.get("victim_demographics")
         if victims and isinstance(victims, dict):
             ages = victims.get("ages")
-            stored_ages = json.dumps(victims["age_range"]) if victims.get("age_range") else _age_range(min(ages), max(ages)) if ages else None
+            stored_ages = json.dumps(victims["age_range"], allow_nan=False) if victims.get("age_range") else _age_range(min(ages), max(ages)) if ages else None
             cursor.execute(self._sql("INSERT INTO victim_demographics (case_id, age_range, region, anonymized_id) VALUES (?, ?, ?, NULL)"),
                            (case_id, stored_ages, victims.get("region")))
 
@@ -301,7 +301,7 @@ class CaseStorageBase:
             convicted = case.get("previous_conviction") or accused.get("previous_conviction")
             cursor.execute(
                 self._sql("INSERT INTO perpetrator_demographics (case_id, age_range, region, anonymized_id, previous_conviction) VALUES (?, ?, NULL, NULL, ?)"),
-                (case_id, None if age is None else _age_range(age, age), json.dumps(convicted) if convicted else None))
+                (case_id, None if age is None else _age_range(age, age), json.dumps(convicted, allow_nan=False) if convicted else None))
 
         outcome = case.get("prosecution_outcome")
         if outcome and isinstance(outcome, dict):
@@ -309,7 +309,7 @@ class CaseStorageBase:
             if isinstance(sentences, str):
                 sentences = [sentences] if sentences.strip() else []
             cursor.execute(self._sql("INSERT INTO prosecution_outcomes (case_id, status, charges, sentences) VALUES (?, ?, ?, ?)"),
-                           (case_id, outcome.get("booking_status") or outcome.get("status"), json.dumps(outcome.get("charges", [])), json.dumps(_list(sentences))))
+                           (case_id, outcome.get("booking_status") or outcome.get("status"), json.dumps(outcome.get("charges", []), allow_nan=False), json.dumps(_list(sentences), allow_nan=False)))
 
     def store_case(self, case: Dict[str, Any], *, _conn=None) -> bool:
         """

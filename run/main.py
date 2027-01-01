@@ -882,7 +882,7 @@ def _nl_sanitize_rows(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 def _nl_json_tool_content(tool_payload: Dict[str, Any]) -> str:
     """Keep tool messages under Groq TPM limits (on-demand tier is tight)."""
-    s = json.dumps(tool_payload, default=str)
+    s = json.dumps(tool_payload, default=str, allow_nan=False)
     if len(s) <= _NL_MAX_TOOL_JSON_CHARS:
         return s
     rows = tool_payload.get("rows")
@@ -895,7 +895,7 @@ def _nl_json_tool_content(tool_payload: Dict[str, Any]) -> str:
                 "_truncated": True,
                 "_note": f"Showing {keep} of {n} rows to fit token limits; use COUNT or narrower SELECT.",
             }
-            s = json.dumps(slim, default=str)
+            s = json.dumps(slim, default=str, allow_nan=False)
             if len(s) <= _NL_MAX_TOOL_JSON_CHARS:
                 return s
     return json.dumps(
@@ -904,6 +904,7 @@ def _nl_json_tool_content(tool_payload: Dict[str, Any]) -> str:
             "_truncated": True,
         },
         default=str,
+        allow_nan=False,
     )
 
 
@@ -1232,7 +1233,7 @@ def _parse_include_facets_param(raw: Optional[str]) -> Optional[List[str]]:
 
 
 def _redis_cache_payload_hash(obj: Any) -> str:
-    raw = json.dumps(obj, sort_keys=True, default=str, separators=(",", ":"))
+    raw = json.dumps(obj, sort_keys=True, default=str, separators=(",", ":"), allow_nan=False)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:48]
 
 
@@ -1350,7 +1351,7 @@ def _facet_tree_cache_key_tuple(
         inc = ""
     else:
         inc = ",".join(sorted(include_facets))
-    cons = json.dumps(constraints, sort_keys=True, ensure_ascii=True)
+    cons = json.dumps(constraints, sort_keys=True, ensure_ascii=True, allow_nan=False)
     return (case_count, max_depth, cons, inc)
 
 # Cached case count & latest updated_at (avoids DB hit on every request)
@@ -4403,7 +4404,7 @@ def _lifecycle_payload_html_snippet() -> str:
     out = []
     for tag, build in (("lifecycle-payload", build_payload), ("court-payload", _court_machines)):
         try:
-            safe = json.dumps(build(), ensure_ascii=False).replace("</", "<\\/")
+            safe = json.dumps(build(), ensure_ascii=False, allow_nan=False).replace("</", "<\\/")
             out.append(f'  <script id="{tag}" type="application/json">{safe}</script>\n')
         except Exception as exc:
             logging.getLogger(__name__).error("%s embed failed: %s", tag, exc, exc_info=True)
@@ -4843,7 +4844,7 @@ def _save_case_study_notes(notes: List[Dict[str, Any]]) -> None:
         "notes": notes,
     }
     with open(_CASE_STUDIES_NOTES_PATH, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, indent=2)
+        json.dump(payload, f, ensure_ascii=False, indent=2, allow_nan=False)
 
 
 @app.get("/api/platform-affordance-evidence")

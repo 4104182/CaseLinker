@@ -231,7 +231,7 @@ def write_corpus_predictions_file(
         str(Path(bundle_path).resolve()),
     )
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    out_path.write_text(json.dumps(payload, indent=2, allow_nan=False), encoding="utf-8")
     return out_path
 
 

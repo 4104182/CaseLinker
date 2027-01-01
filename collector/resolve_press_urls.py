@@ -297,7 +297,7 @@ def main():
     unresolved = sum(1 for r in records if r["mode"] == "unresolved")
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(records, indent=2), encoding="utf-8")
+    args.out.write_text(json.dumps(records, indent=2, allow_nan=False), encoding="utf-8")
 
     print(f"\n  Resolved (DOJ API): {resolved}  |  Pass-through (scrape): {scrape}  |  Unresolved: {unresolved}")
     print(f"  Wrote {args.out}\n")

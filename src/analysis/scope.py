@@ -62,7 +62,7 @@ def join(press: Sequence[Dict[str, Any]], court: Sequence[Dict[str, Any]]) -> Li
 def corpus_version(court: Iterable[Dict[str, Any]]) -> str:
     """A hash of what the court cases say and link to, the same in every copy of a database. Empty without court cases."""
     rows = [{k: v for k, v in c.items() if k not in ("created_at", "updated_at")} for c in court]
-    return hashlib.sha256(json.dumps(sorted(rows, key=lambda c: c["id"]), sort_keys=True, default=str).encode()).hexdigest()[:12] if rows else ""
+    return hashlib.sha256(json.dumps(sorted(rows, key=lambda c: c["id"]), sort_keys=True, default=str, allow_nan=False).encode()).hexdigest()[:12] if rows else ""
 
 
 def _filled(press: Dict[str, Any], court: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
@@ -92,7 +92,7 @@ def _outcome(outcomes: Sequence[Dict[str, Any]], case_id: str) -> Dict[str, Any]
         sentences.update(dict.fromkeys(map(str, _as_list(outcome.get("sentences")))))
     return {
         **outcomes[0], "case_id": case_id, "status": max((_stage(o) for o in outcomes), default=(0, None), key=lambda s: s[0])[1],
-        "charges": json.dumps(list(charges.values())), "sentences": json.dumps(list(sentences)),
+        "charges": json.dumps(list(charges.values()), allow_nan=False), "sentences": json.dumps(list(sentences), allow_nan=False),
     }
 
 
