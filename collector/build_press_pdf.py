@@ -30,6 +30,12 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 _STORAGE_LAYER = Path(__file__).resolve().parents[1] / "src" / "storage"
 try:
     from caselinker.storage.provenance import ( DEFAULT_DOCUMENT_TYPE, JINA_DOCUMENT_TYPE, JINA_PARSER_NAME, BUILD_PRESS_PDF_PARSER_NAME, FetchedCapture, date_to_utc_midnight, load_provenance_sidecar, mime_type_from_header, parse_http_datetime, provenance_sidecar_path, utcnow, write_provenance_sidecar, )
@@ -2444,8 +2450,8 @@ def _extract_europol_server_data(html: str, url: str) -> tuple[str, str, str, da
     if not match:
         return None
     try:
-        data = json.loads(match.group(1))
-    except json.JSONDecodeError:
+        data = json.loads(match.group(1), parse_constant=_reject_json_constant)
+    except (json.JSONDecodeError, ValueError):
         return None
     node = ((data.get("NodeLoader") or {}).get("node") or {})
     title = str(node.get("title") or "").strip()
@@ -2977,7 +2983,7 @@ def resolve_url_content(
 
 
 def load_doj_records(path: Path) -> list[dict]:
-    return json.loads(path.read_text(encoding="utf-8"))
+    return json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
 
 
 def _parse_iso_date(raw: str | None) -> date | None:

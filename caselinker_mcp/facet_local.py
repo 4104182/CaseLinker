@@ -9,6 +9,12 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 _STORAGE_LAYER = _REPO_ROOT / "src" / "storage"
 if str(_STORAGE_LAYER) not in sys.path:
@@ -45,8 +51,8 @@ def _parse_constraints(raw: str | Dict[str, List[str]] | None) -> Dict[str, List
         if not s:
             return {}
         try:
-            obj = json.loads(s)
-        except json.JSONDecodeError as exc:
+            obj = json.loads(s, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, ValueError) as exc:
             raise ValueError("facet_constraints must be a JSON object") from exc
     if not isinstance(obj, dict):
         raise ValueError("facet_constraints must be a JSON object")
@@ -115,7 +121,7 @@ def load_pacer_case_ids(min_confidence: str = "low") -> List[str]:
         raise FileNotFoundError(
             f"PACER pool not found: {PACER_CASES_JSON}. Run: python collector/pacer/corpus2pacer.py"
         )
-    data = json.loads(PACER_CASES_JSON.read_text(encoding="utf-8"))
+    data = json.loads(PACER_CASES_JSON.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     rank = {"high": 3, "medium": 2, "low": 1}
     min_rank = rank.get(min_confidence, 1)
     ids: List[str] = []

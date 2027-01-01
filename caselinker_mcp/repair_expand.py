@@ -33,6 +33,12 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 EXTENSIONS_DIR = _REPO_ROOT / "extensions"
 
@@ -113,7 +119,7 @@ def _moved_value(column: str, before: Optional[str], after: Optional[str]) -> Di
         return {"shown": False, "reason": "may hold release text; read it with diagnose_case"}
     cut = lambda v: v if v is None or len(v) <= _MAX_VALUE else v[:_MAX_VALUE] + "…"
     try:
-        old, new = (json.loads(v) if v is not None else None for v in (before, after))
+        old, new = (json.loads(v, parse_constant=_reject_json_constant) if v is not None else None for v in (before, after))
     except ValueError:
         return {"before": cut(before), "after": cut(after)}
     if isinstance(old, list) and isinstance(new, list):
@@ -170,7 +176,7 @@ def _connect() -> sqlite3.Connection:
 
 def _json(blob: Any) -> Dict:
     try:
-        value = json.loads(blob) if blob else {}
+        value = json.loads(blob, parse_constant=_reject_json_constant) if blob else {}
     except (TypeError, ValueError):
         return {}
     return value if isinstance(value, dict) else {}
@@ -238,7 +244,7 @@ def _run_child(payload: Dict[str, Any], timeout: float) -> Dict[str, Any]:
         last = (proc.stderr.strip().splitlines() or ["no output"])[-1]
         return {"failed": f"exited {proc.returncode}: {last[:200]}"}
     try:
-        return json.loads(proc.stdout)
+        return json.loads(proc.stdout, parse_constant=_reject_json_constant)
     except ValueError:
         return {"failed": "did not return JSON"}
 

@@ -87,9 +87,12 @@ class TestC1AstSecurityGuards(unittest.TestCase):
                     violations.append(f"{rel}:{node.lineno}: {name} uses shell=True")
         self.assertEqual(violations, [], "Repo-wide C2 AST guard violations:\n" + "\n".join(violations))
 
-    def test_all_src_files_require_json_parse_constant(self):
+    def test_all_src_mcp_collector_files_require_json_parse_constant(self):
         violations = []
-        for path in sorted((REPO_ROOT / "src").rglob("*.py")):
+        files = []
+        for root_name in ("src", "caselinker_mcp", "collector"):
+            files.extend(sorted((REPO_ROOT / root_name).rglob("*.py")))
+        for path in files:
             rel = path.relative_to(REPO_ROOT).as_posix()
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=rel)
             for node in ast.walk(tree):

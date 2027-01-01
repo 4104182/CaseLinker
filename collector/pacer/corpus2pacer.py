@@ -27,6 +27,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 OUTPUT_PATH = REPO_ROOT / "ontology" / "PACER" / "pacer_cases.json"
 
@@ -107,9 +113,9 @@ def _parse_list(val: Any) -> List[str]:
         if not s:
             return []
         try:
-            parsed = json.loads(s)
+            parsed = json.loads(s, parse_constant=_reject_json_constant)
             return [str(x) for x in parsed] if isinstance(parsed, list) else [s]
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, ValueError):
             return [s]
     return []
 
@@ -121,8 +127,8 @@ def _case_text(case: Dict[str, Any]) -> str:
     raw = case.get("raw_data")
     if isinstance(raw, str):
         try:
-            raw = json.loads(raw)
-        except json.JSONDecodeError:
+            raw = json.loads(raw, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, ValueError):
             return raw
     if isinstance(raw, dict):
         return str(raw.get("case_text") or raw.get("text") or "")
@@ -136,8 +142,8 @@ def _agency_blob(case: Dict[str, Any]) -> str:
     ef = case.get("extracted_features")
     if isinstance(ef, str):
         try:
-            ef = json.loads(ef)
-        except json.JSONDecodeError:
+            ef = json.loads(ef, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, ValueError):
             ef = {}
     if isinstance(ef, dict):
         parts.extend(_parse_list(ef.get("agencies_involved")))
