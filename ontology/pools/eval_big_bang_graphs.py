@@ -27,6 +27,11 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ONTOLOGY = REPO_ROOT / "ontology"
 GRAPH_ROOT = ONTOLOGY / "graph_output"
@@ -233,7 +238,7 @@ def generate_graphs(ids: List[str]) -> Dict[str, Any]:
                 flat_g.bind(prefix, ns, replace=True)
             flat_g.serialize(destination=str(ttl_path), format="turtle")
 
-            doc = json.loads(jsonld_path.read_text())
+            doc = json.loads(jsonld_path.read_text(), parse_constant=_reject_json_constant)
             ev, ro = spine_events_roles_from_doc(doc)
 
             entry: Dict[str, Any] = {
@@ -304,7 +309,7 @@ def build_and_analyze_merge(
         path = (graph_dir or GRAPH_DIR) / f"{cid}.jsonld"
         if not path.is_file():
             continue
-        ev, ro = spine_events_roles_from_doc(json.loads(path.read_text()))
+        ev, ro = spine_events_roles_from_doc(json.loads(path.read_text(), parse_constant=_reject_json_constant))
         s = ev + ro
         if cid in seed_ids:
             seed_spine.append(s)

@@ -2,6 +2,11 @@
 Reads build/records.csv and cooc/matrix_*.json. Writes prevalence.json."""
 import collections, csv, json, sys
 from pathlib import Path
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import afh_inputs as AI  # noqa: E402
@@ -26,7 +31,7 @@ for c in CLASSES:
     out["classes"][c] = row
 cases = {}
 for s in ("stated", "all"):
-    m = json.loads((OUT / f"cooc/matrix_{s}.json").read_text())
+    m = json.loads((OUT / f"cooc/matrix_{s}.json").read_text(), parse_constant=_reject_json_constant)
     deg = collections.Counter(c for c, _ in m["edges"])
     cases[s] = {"cases": len(deg), "exactly_1": sum(1 for v in deg.values() if v == 1), "two_plus": sum(1 for v in deg.values() if v >= 2)}
 out["named_platforms_per_case"] = cases

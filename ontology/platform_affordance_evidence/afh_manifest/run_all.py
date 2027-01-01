@@ -23,6 +23,11 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
@@ -33,7 +38,7 @@ ERAS = HERE / "snapshots.json"
 
 def fetch_era(era: str) -> None:
     """Download a frozen snapshot from GET /api/snapshots/<era> and check it against snapshots.json."""
-    eras = json.loads(ERAS.read_text(encoding="utf-8"))["eras"]
+    eras = json.loads(ERAS.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)["eras"]
     if era not in eras:
         raise SystemExit(f"unknown era {era!r}; known: {sorted(eras) or 'none'}")
     base = os.environ.get("CASELINKER_API_URL", "").rstrip("/")
@@ -58,7 +63,7 @@ def fetch_era(era: str) -> None:
 def verify_against_shipped(shipped: Path, rebuilt: dict, skip=frozenset()) -> list:
     """Three-way check, file by file: the rebuilt output, the shipped file's actual bytes, and the hash
     recorded in the shipped RUN_IDENTITY.json must all agree, with no file missing or extra on either side."""
-    recorded = json.loads((shipped / "RUN_IDENTITY.json").read_text())["outputs_sha256"]
+    recorded = json.loads((shipped / "RUN_IDENTITY.json").read_text(), parse_constant=_reject_json_constant)["outputs_sha256"]
     on_disk = {str(p.relative_to(shipped)): hashlib.sha256(p.read_bytes()).hexdigest()
                for p in sorted(shipped.rglob("*")) if p.is_file() and p.name != "RUN_IDENTITY.json"
                and "latex" not in p.relative_to(shipped).parts}
@@ -77,7 +82,7 @@ def verify_against_shipped(shipped: Path, rebuilt: dict, skip=frozenset()) -> li
 
 def current_identity(public: bool) -> str:
     if public:
-        return json.loads((snapshot.PUBLIC / "meta.json").read_text(encoding="utf-8"))["dataset_identity"]
+        return json.loads((snapshot.PUBLIC / "meta.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)["dataset_identity"]
     return snapshot.snapshot_meta(snapshot.connect())["dataset_identity"]
 
 
@@ -103,7 +108,7 @@ def main(argv=None) -> int:
         print(f"{committed} missing: no committed outputs to verify against", file=sys.stderr)
         return 2
     have = current_identity(args.public)
-    pinned = json.loads(committed.read_text())["dataset_identity"] if committed.is_file() else None
+    pinned = json.loads(committed.read_text(), parse_constant=_reject_json_constant)["dataset_identity"] if committed.is_file() else None
     want = args.expect_identity or (pinned if args.verify else None)
     if want and want != have:
         print(f"snapshot identity {have} != expected {want}; outputs would differ", file=sys.stderr)

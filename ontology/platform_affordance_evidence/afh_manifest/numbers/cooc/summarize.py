@@ -3,6 +3,11 @@ build_variants.py and bicm_run.py."""
 import json
 import sys
 from pathlib import Path
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import afh_inputs as AI  # noqa: E402
@@ -13,7 +18,7 @@ import bicm_run  # noqa: E402
 WATCH = [["Facebook", "Facebook Messenger"], ["Instagram", "TikTok"], ["Discord", "TikTok"], ["Discord", "Twitter / X"],
          ["TikTok", "Twitter / X"], ["Discord", "Fortnite"]]
 out = {}
-M = {k: json.loads((OUT / f"matrix_{k}.json").read_text()) for k in ("stated_clean", "all_clean")}
+M = {k: json.loads((OUT / f"matrix_{k}.json").read_text(), parse_constant=_reject_json_constant) for k in ("stated_clean", "all_clean")}
 for s, what in (("stated", "stated tier, rows closed at `until`"), ("all", "all tiers"),
                 ("stated_clean", f"stated tier without the {M['stated_clean']['removed_edges']} boilerplate-only edges ({M['stated_clean']['boilerplate_rule']})"),
                 ("all_clean", f"all tiers without the {M['all_clean']['removed_edges']} boilerplate-only edges ({M['all_clean']['boilerplate_rule']})")):

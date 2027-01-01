@@ -13,6 +13,11 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Dict, Iterable, List, Mapping, Optional
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 STATUSES = ("ok", "id_reassigned", "moved", "missing", "no_fingerprint")
 
 
@@ -60,7 +65,7 @@ def verify(citations: Iterable[Citation], fingerprints: Mapping[str, str]) -> Li
 
 
 def load(path: Path) -> List[Citation]:
-    doc = json.loads(path.read_text(encoding="utf-8"))
+    doc = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     rows = doc["citations"] if isinstance(doc, dict) else doc      # dict since AfH 2.0 (carries afh_inputs)
     return [Citation(**{k: r[k] for k in ("case_id", "fingerprint", "purpose", "platform") if k in r})
             for r in rows]

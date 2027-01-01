@@ -27,6 +27,11 @@ import sys
 import tempfile
 from pathlib import Path
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import afh_inputs as AI  # noqa: E402
@@ -36,7 +41,7 @@ import yaml  # noqa: E402
 from afhq1 import harm_release as hr  # noqa: E402
 from afhq1 import pipeline as pl  # noqa: E402
 
-J = lambda p: json.loads(Path(p).read_text())  # noqa: E731
+J = lambda p: json.loads(Path(p).read_text(), parse_constant=_reject_json_constant)  # noqa: E731
 hr.INPUTS = {k: v for k, v in AI.run_inputs(OUT).items() if k != "afh_2_0_reference"}
 hr.CLOSE_AT_END = True
 BASE = {n: J(OUT / "harm_closed" / n) for n in

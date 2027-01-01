@@ -22,6 +22,11 @@ from . import pipeline as pl
 from .labels import correct_platform_labels, year_corrections
 from .snapshot import REPO, RESEARCH
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 _LAUNCH = importlib.util.spec_from_file_location(
     "launch_years", REPO / "ontology" / "platform_affordance_evidence" / "launch_years.py")
 _launch_years = importlib.util.module_from_spec(_LAUNCH)
@@ -212,7 +217,7 @@ def build(db_path: Path, log=print) -> dict:
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     ages = {}
     for cid, blob in conn.execute("SELECT case_id, final_json FROM field_resolutions WHERE field='age' ORDER BY id"):
-        parsed = json.loads(blob) if blob else {}
+        parsed = json.loads(blob, parse_constant=_reject_json_constant) if blob else {}
         ages[cid] = parsed if isinstance(parsed, dict) else {}
     rows = []
     fixes = year_corrections(conn)
@@ -221,17 +226,17 @@ def build(db_path: Path, log=print) -> dict:
     ):
         if cid in EXCLUDE_CASES:
             continue                                     # sensitivity runs only; empty for AfH 2.0
-        raw_obj = json.loads(raw or "{}")
-        feat = json.loads(feats or "{}")
+        raw_obj = json.loads(raw or "{}", parse_constant=_reject_json_constant)
+        feat = json.loads(feats or "{}", parse_constant=_reject_json_constant)
         types = feat.get("investigation_types") or []
         rows.append({
             "id": cid,
-            "topics": json.loads(topics or "[]"),
+            "topics": json.loads(topics or "[]", parse_constant=_reject_json_constant),
             "types": types if isinstance(types, list) else [types],
             "text": pe.repair_line_wraps(raw_obj.get("case_text") or ""),
             "raw_text": raw_obj.get("case_text") or "",
             "year": fixes[cid]["corrected"] if cid in fixes else _year(raw_obj),
-            "platforms": correct_platform_labels(json.loads(plats or "[]"), raw_obj.get("case_text") or ""),
+            "platforms": correct_platform_labels(json.loads(plats or "[]", parse_constant=_reject_json_constant), raw_obj.get("case_text") or ""),
             "spans": feat.get("person_spans") or None,
         })
     conn.close()

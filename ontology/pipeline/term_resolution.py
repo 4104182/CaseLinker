@@ -22,6 +22,11 @@ from rdflib.namespace import DCTERMS, OWL, PROV, RDF, RDFS, SKOS, XSD
 
 from caselinker.resources import packaged_dir
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 _THIS_DIR = Path(__file__).resolve().parents[1]  # ontology/
 VENDOR_DIR = packaged_dir("caselinker.graphs.vendor", _THIS_DIR / "vendor")
 _ONTOLOGY = packaged_dir("caselinker.ontology", _THIS_DIR)
@@ -108,10 +113,10 @@ _ANNO_CONTEXT = "http://www.w3.org/ns/anno.jsonld"
 
 def parse_jsonld(path: Path) -> Graph:
     """Parse a JSON-LD file offline: the W3C annotation context comes from ``vendor/w3c``."""
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    data = json.loads(Path(path).read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     ctx = data.get("@context") if isinstance(data, dict) else None
     if ctx == _ANNO_CONTEXT or (isinstance(ctx, list) and _ANNO_CONTEXT in ctx):
-        local = json.loads((VENDOR_DIR / "w3c" / "anno.jsonld").read_text(encoding="utf-8"))["@context"]
+        local = json.loads((VENDOR_DIR / "w3c" / "anno.jsonld").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)["@context"]
         items = ctx if isinstance(ctx, list) else [ctx]
         data["@context"] = [local if c == _ANNO_CONTEXT else c for c in items]
     g = Graph()

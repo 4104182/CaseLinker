@@ -52,6 +52,11 @@ from rdflib import (
     OWL,
     URIRef,
 )
+
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
 # rdflib 7.x: ConjunctiveGraph is deprecated; Dataset is the replacement.
 # Keep the alias for backward-compatibility in type hints.
 ConjunctiveGraph = Dataset
@@ -225,8 +230,8 @@ def _case_bool_flag(case: Dict[str, Any], key: str) -> bool:
         ef = case.get("extracted_features")
         if isinstance(ef, str):
             try:
-                ef = json.loads(ef)
-            except (json.JSONDecodeError, TypeError):
+                ef = json.loads(ef, parse_constant=_reject_json_constant)
+            except (json.JSONDecodeError, TypeError, ValueError):
                 ef = None
         if isinstance(ef, dict):
             val = ef.get(key)
@@ -241,8 +246,8 @@ def _evidence_volume_statement(volume: Any) -> Optional[str]:
     """Counts only. Free text from the release is not copied onto the graph."""
     if isinstance(volume, str):
         try:
-            volume = json.loads(volume)
-        except (json.JSONDecodeError, TypeError):
+            volume = json.loads(volume, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, TypeError, ValueError):
             return None
     if not isinstance(volume, dict):
         return None
@@ -271,8 +276,8 @@ def _case_feature(case: Dict[str, Any], key: str, default: Any = None) -> Any:
     ef = case.get("extracted_features")
     if isinstance(ef, str):
         try:
-            ef = json.loads(ef)
-        except (json.JSONDecodeError, TypeError):
+            ef = json.loads(ef, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, TypeError, ValueError):
             ef = None
     if isinstance(ef, dict) and key in ef:
         return ef.get(key, default)
@@ -289,8 +294,8 @@ def _mask_case_people(case: Dict[str, Any]) -> Dict[str, Any]:
     raw = case.get("raw_data")
     if isinstance(raw, str):
         try:
-            raw = json.loads(raw)
-        except (json.JSONDecodeError, TypeError):
+            raw = json.loads(raw, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, TypeError, ValueError):
             raw = None
     text = case.get("case_text") or (raw.get("case_text") if isinstance(raw, dict) else "") or ""
     out = dict(case)
@@ -299,8 +304,8 @@ def _mask_case_people(case: Dict[str, Any]) -> Dict[str, Any]:
     ef = case.get("extracted_features")
     if isinstance(ef, str):
         try:
-            ef = json.loads(ef)
-        except (json.JSONDecodeError, TypeError):
+            ef = json.loads(ef, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, TypeError, ValueError):
             ef = None
     if isinstance(ef, dict):
         out["extracted_features"] = pk.mask_feature_strings(ef, text or str(ef.get("case_text") or ""))
@@ -1310,8 +1315,8 @@ class CaseToCAC:
         platforms_raw = case.get("platforms_used") or []
         if isinstance(platforms_raw, str):
             try:
-                platforms_raw = json.loads(platforms_raw)
-            except (json.JSONDecodeError, TypeError):
+                platforms_raw = json.loads(platforms_raw, parse_constant=_reject_json_constant)
+            except (json.JSONDecodeError, TypeError, ValueError):
                 platforms_raw = [platforms_raw]
 
         # Also pick up p2p_clients and anonymization_network labels
@@ -1401,8 +1406,8 @@ class CaseToCAC:
         topics_raw = case.get("case_topics") or []
         if isinstance(topics_raw, str):
             try:
-                topics_raw = json.loads(topics_raw)
-            except (json.JSONDecodeError, TypeError):
+                topics_raw = json.loads(topics_raw, parse_constant=_reject_json_constant)
+            except (json.JSONDecodeError, TypeError, ValueError):
                 topics_raw = [topics_raw]
 
         case_id = case.get("id", "unknown")
@@ -1514,8 +1519,8 @@ class CaseToCAC:
         case_demo = case.get("case_demographics") or {}
         if isinstance(case_demo, str):
             try:
-                case_demo = json.loads(case_demo)
-            except (json.JSONDecodeError, TypeError):
+                case_demo = json.loads(case_demo, parse_constant=_reject_json_constant)
+            except (json.JSONDecodeError, TypeError, ValueError):
                 case_demo = {}
         victim_ages: List[int] = []
         if isinstance(case_demo, dict):
@@ -1883,8 +1888,8 @@ class CaseToCAC:
         charges_raw = prosecution.get("charges") or []
         if isinstance(charges_raw, str):
             try:
-                charges_raw = json.loads(charges_raw)
-            except (json.JSONDecodeError, TypeError):
+                charges_raw = json.loads(charges_raw, parse_constant=_reject_json_constant)
+            except (json.JSONDecodeError, TypeError, ValueError):
                 charges_raw = []
 
         jail_str = str(prosecution.get("jail") or "").strip()
@@ -2093,8 +2098,8 @@ class CaseToCAC:
         agencies_raw = case.get("agencies_involved") or []
         if isinstance(agencies_raw, str):
             try:
-                agencies_raw = json.loads(agencies_raw)
-            except (json.JSONDecodeError, TypeError):
+                agencies_raw = json.loads(agencies_raw, parse_constant=_reject_json_constant)
+            except (json.JSONDecodeError, TypeError, ValueError):
                 agencies_raw = [agencies_raw]
 
         grounds = case.get("agency_grounds")
@@ -2258,8 +2263,8 @@ class CaseToCAC:
         locations_raw = case.get("locations") or []
         if isinstance(locations_raw, str):
             try:
-                locations_raw = json.loads(locations_raw)
-            except (json.JSONDecodeError, TypeError):
+                locations_raw = json.loads(locations_raw, parse_constant=_reject_json_constant)
+            except (json.JSONDecodeError, TypeError, ValueError):
                 locations_raw = [locations_raw]
         if not isinstance(locations_raw, list):
             warnings.append(
@@ -2531,8 +2536,8 @@ class CaseToCAC:
         ml = _case_feature(case, "ml_features") or {}
         if isinstance(ml, str):
             try:
-                ml = json.loads(ml)
-            except (json.JSONDecodeError, TypeError):
+                ml = json.loads(ml, parse_constant=_reject_json_constant)
+            except (json.JSONDecodeError, TypeError, ValueError):
                 ml = {}
 
         semantic = ml.get("semantic_severity") or {} if isinstance(ml, dict) else {}
@@ -2581,8 +2586,8 @@ class CaseToCAC:
         raw = _case_feature(case, "perpetrator_admissions")
         if isinstance(raw, str):
             try:
-                raw = json.loads(raw)
-            except (json.JSONDecodeError, TypeError):
+                raw = json.loads(raw, parse_constant=_reject_json_constant)
+            except (json.JSONDecodeError, TypeError, ValueError):
                 raw = None
         if not isinstance(raw, list) or not raw:
             return
@@ -2691,8 +2696,8 @@ class CaseToCAC:
         severity_raw = case.get("severity_indicators") or []
         if isinstance(severity_raw, str):
             try:
-                severity_raw = json.loads(severity_raw)
-            except (json.JSONDecodeError, TypeError):
+                severity_raw = json.loads(severity_raw, parse_constant=_reject_json_constant)
+            except (json.JSONDecodeError, TypeError, ValueError):
                 severity_raw = [severity_raw]
         levels = [SEVERITY_MAP[i][0] for i in severity_raw if i in SEVERITY_MAP]
         if levels and max(levels) > 0:
@@ -3331,7 +3336,7 @@ def _write_serialized(graph: Graph, path: Path, fmt: str) -> None:
     """Write a graph to ``path``. The same triples always give the same file."""
     text = _in_stable_order(graph).serialize(format=fmt)
     if fmt == "json-ld":
-        nodes = sorted(json.loads(text), key=lambda node: node["@id"])
+        nodes = sorted(json.loads(text, parse_constant=_reject_json_constant), key=lambda node: node["@id"])
         text = json.dumps(nodes, indent=2, sort_keys=True, ensure_ascii=False)
     path.write_text(text, encoding="utf-8")
 

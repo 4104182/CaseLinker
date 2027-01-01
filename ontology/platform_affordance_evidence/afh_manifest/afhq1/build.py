@@ -18,6 +18,11 @@ from . import temporal as tmp
 from . import snapshot as snap
 from .snapshot import REPO, RESEARCH, connect, iter_cases, snapshot_meta
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 OUT = RESEARCH / "outputs"
 PUBLIC = snap.PUBLIC
 # Written only from the full snapshot: it resolves old ids against release text.
@@ -397,7 +402,7 @@ def manifest(records: List[pl.Record], codebook: pl.Codebook) -> Tuple[dict, Lis
 def legacy_manifest_check(records: List[pl.Record], texts: Dict[str, str]) -> dict:
     """AfH 1.0 harm-vector exemplars, resolved by content rather than by id."""
     import re as _re
-    h = json.loads((pl.EVIDENCE_DIR / "platform_affordance_evidence_harm_analysis.json").read_text(encoding="utf-8"))
+    h = json.loads((pl.EVIDENCE_DIR / "platform_affordance_evidence_harm_analysis.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     ev = idn.git_json(idn.JUNE_COMMIT, idn.JUNE_EVIDENCE)
     cited = []
     for p, v in sorted(h.items()):
@@ -733,7 +738,7 @@ def registry_checks() -> dict:
     """Summary of source verification for the platform registry (no source text)."""
     src = RESEARCH / "config" / "capability_sources"
     claims = _csv("capability_sources/manuscript_claims_verified.csv")
-    urls = json.loads((src / "url_check.json").read_text()) if (src / "url_check.json").is_file() else {"status": {}}
+    urls = json.loads((src / "url_check.json").read_text(), parse_constant=_reject_json_constant) if (src / "url_check.json").is_file() else {"status": {}}
     codes = Counter(v[0] for v in urls["status"].values())
     cfg = pl.load_yaml("platforms.yaml")["platforms"]
     conf = Counter(c["confidence"] for r in cfg.values() for c in (r.get("capabilities") or {}).values())

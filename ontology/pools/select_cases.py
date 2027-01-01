@@ -32,6 +32,11 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ONTOLOGY = REPO_ROOT / "ontology"
 sys.path.insert(0, str(ONTOLOGY / "pipeline"))
@@ -66,9 +71,9 @@ def parse_list(s: Any) -> List[str]:
         if not s:
             return []
         try:
-            v = json.loads(s)
+            v = json.loads(s, parse_constant=_reject_json_constant)
             return [str(x) for x in v] if isinstance(v, list) else []
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, ValueError):
             return [s]
     return []
 
@@ -78,8 +83,8 @@ def parse_ef(blob: Any) -> Dict[str, Any]:
         return blob
     if isinstance(blob, str):
         try:
-            return json.loads(blob)
-        except json.JSONDecodeError:
+            return json.loads(blob, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, ValueError):
             return {}
     return {}
 
@@ -205,7 +210,7 @@ def score_severity(case: Dict[str, Any]) -> int:
 
 
 def case_study_ids() -> List[str]:
-    data = json.loads(CASE_STUDIES_PATH.read_text())
+    data = json.loads(CASE_STUDIES_PATH.read_text(), parse_constant=_reject_json_constant)
     ids: List[str] = []
     for study in data.get("case_studies") or []:
         if study.get("status") != "published":

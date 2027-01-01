@@ -33,6 +33,11 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ONTOLOGY = REPO_ROOT / "ontology"
 GRAPH_ROOT = ONTOLOGY / "graph_output"
@@ -187,8 +192,8 @@ def build_merged_flat(
         if not path.is_file():
             continue
         try:
-            doc = json.loads(path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, OSError):
+            doc = json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, OSError, ValueError):
             continue
         merge_case_into_store(store, cid, doc)
     flat = list(store.values())
@@ -226,14 +231,14 @@ def load_merged_payload(pool: str) -> Optional[Dict[str, Any]]:
             raw = gzip.decompress(path.read_bytes()).decode()
         else:
             raw = path.read_text(encoding="utf-8")
-        payload = json.loads(raw)
+        payload = json.loads(raw, parse_constant=_reject_json_constant)
         if (
             payload.get("manifest") == manifest
             and payload.get("pool") == pool
             and payload.get("reader") == MERGE_READER
         ):
             return payload
-    except (json.JSONDecodeError, OSError):
+    except (json.JSONDecodeError, OSError, ValueError):
         pass
     return None
 

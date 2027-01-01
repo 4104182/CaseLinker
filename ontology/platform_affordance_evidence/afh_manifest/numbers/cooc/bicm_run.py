@@ -19,6 +19,11 @@ from pathlib import Path
 import numpy as np
 from bicm import BipartiteGraph
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import afh_inputs as AI  # noqa: E402
@@ -55,7 +60,7 @@ def bh(pvals: list, alpha: float) -> list:
 
 
 def run(edge_set: str) -> dict:
-    m = json.loads((OUT / f"matrix_{edge_set}.json").read_text())
+    m = json.loads((OUT / f"matrix_{edge_set}.json").read_text(), parse_constant=_reject_json_constant)
     rows, cols = m["rows"], m["cols"]
     ri, ci = {r: i for i, r in enumerate(rows)}, {c: j for j, c in enumerate(cols)}
     A = np.zeros((len(rows), len(cols)), dtype=int)

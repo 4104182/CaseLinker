@@ -19,6 +19,11 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ONTOLOGY = REPO_ROOT / "ontology"
 DEFAULT_GRAPH_DIR = ONTOLOGY / "graph_output"
@@ -379,7 +384,7 @@ def generate_graph_for_ids(case_ids: List[str]) -> Dict[str, Any]:
             continue
         graph, _warnings = mapper.map_case(case)
         jsonld_str = graph.serialize(format="json-ld")
-        doc = json.loads(jsonld_str)
+        doc = json.loads(jsonld_str, parse_constant=_reject_json_constant)
         merge_case_into_store(store, cid, doc)
         mapped.append(cid)
 
