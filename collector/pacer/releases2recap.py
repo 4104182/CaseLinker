@@ -31,6 +31,12 @@ from caselinker.linkage.districts import district_from_court_id, resolve_distric
 from caselinker.linkage.engine import extract_dockets
 from caselinker.storage.document_store import iter_releases
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 SUBJECT = '("child pornography" OR "sexual exploitation of a minor" OR "coercion and enticement" OR "child sexual abuse material")'
 STATE = "releases2recap.json"
 MAX_PAGES = 150  # longer files are trial transcripts and exhibits
@@ -69,7 +75,7 @@ def free_files(docket: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 def load_state(out: Path) -> Dict[str, Any]:
     path = out / STATE
-    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"next": None, "listed": 0, "requests": 0, "cases": {}}
+    return json.loads(path.read_text(encoding="utf-8"), parse_constant=_reject_json_constant) if path.is_file() else {"next": None, "listed": 0, "requests": 0, "cases": {}}
 
 
 def save_state(out: Path, state: Dict[str, Any]) -> None:

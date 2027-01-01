@@ -54,6 +54,12 @@ import sys
 import time
 from urllib.parse import parse_qs, parse_qsl, quote, urlencode, urljoin, urlparse, urlunparse
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 try:
     import requests
     from bs4 import BeautifulSoup
@@ -201,7 +207,7 @@ _SHAREPOINT_ROW_RE = re.compile(
 
 
 def _json_string_unescape(raw: str) -> str:
-    return json.loads('"' + raw + '"')
+    return json.loads('"' + raw + '"', parse_constant=_reject_json_constant)
 
 
 def parse_sharepoint_list_rows(html: str) -> list[dict[str, str]]:
@@ -455,8 +461,8 @@ def collect_squarespace_general_search_urls(
             print(f"  [stop] HTTP {status}", file=sys.stderr)
             break
         try:
-            data = json.loads(body)
-        except json.JSONDecodeError as e:
+            data = json.loads(body, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, ValueError) as e:
             print(f"  [stop] JSON decode: {e}", file=sys.stderr)
             break
         if data.get("serviceError"):

@@ -30,6 +30,12 @@ from pathlib import Path
 from typing import Any, Coroutine, TypeVar
 
 
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
+
 def collector_disk_write_enabled() -> bool:
     """Same gate as ``caselinker_mcp.server.collector_disk_write_enabled``."""
     flag = os.getenv("MCP_COLLECTOR_WRITE", "").strip().lower()
@@ -223,8 +229,8 @@ def harvest_doj_press_topic(
     target = novel if novel.is_file() else resolved
     if target.is_file():
         try:
-            records = json.loads(target.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
+            records = json.loads(target.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, ValueError):
             records = []
 
     return {

@@ -27,6 +27,12 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 CANDIDATE_KEYS = ("field", "value", "role", "span_start", "span_end", "confidence")
 # Not part of what extraction decides: timestamps, the input itself, and the two
 # structures the replay reports on their own.
@@ -160,7 +166,7 @@ def main() -> int:
     wire = os.fdopen(os.dup(1), "w", encoding="utf-8")
     os.dup2(2, 1)  # anything the proposal or the pipeline prints goes to stderr, never into the result
     sys.stdout = sys.stderr
-    payload = json.load(sys.stdin)
+    payload = json.load(sys.stdin, parse_constant=_reject_json_constant)
     root = Path(payload["root"])
     run = {"rule": _rule_candidates, "extension": _extension_candidates, "replay": _replay}[payload["mode"]]
     json.dump(run(root, payload), wire, ensure_ascii=False, default=str)

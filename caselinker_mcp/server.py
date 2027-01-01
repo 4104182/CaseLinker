@@ -26,6 +26,12 @@ from caselinker_mcp.tag_categories import (
     unknown_tag_error_payload,
 )
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 PORT = int(os.getenv("PORT", 8001))
 MCP_TRANSPORT = os.getenv("MCP_TRANSPORT", "stdio")
 
@@ -809,10 +815,10 @@ async def get_cohort_members(
         constraints = facet_constraints_json.strip()
         if constraints:
             try:
-                parsed = json.loads(constraints)
+                parsed = json.loads(constraints, parse_constant=_reject_json_constant)
                 if isinstance(parsed, dict):
                     body["facet_constraints"] = parsed
-            except json.JSONDecodeError:
+            except (json.JSONDecodeError, ValueError):
                 return {"error": "facet_constraints_json must be valid JSON"}
         result = await api_post("/api/facet-cohort-members", body)
         out = result if isinstance(result, dict) else {"data": result}
