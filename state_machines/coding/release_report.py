@@ -133,12 +133,12 @@ def build_case(release: str, case_id: str, text_root: Optional[Path] = None) -> 
             p.write_text(derived_json(bundle, thr), encoding="utf-8")
     agree = agreement(bundles["coder_A"], bundles["coder_B"])
     (out / "agreement").mkdir(parents=True, exist_ok=True)
-    (out / "agreement" / f"{case_id}.json").write_text(json.dumps(agree, indent=1, sort_keys=True) + "\n")
+    (out / "agreement" / f"{case_id}.json").write_text(json.dumps(agree, indent=1, sort_keys=True, allow_nan=False) + "\n")
     core = agreed_core(bundles["coder_A"], bundles["coder_B"], agree["pairs"])
     core_findings = validate(core, text_root=text_root, deny_list=deny)
     core_path = out / "coded" / "agreed" / f"{case_id}.json"
     core_path.parent.mkdir(parents=True, exist_ok=True)
-    core_path.write_text(json.dumps(core, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
+    core_path.write_text(json.dumps(core, indent=1, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n")
     derived = {}
     for thr in ("DIRECT", "INFERRED"):
         derived[thr] = derive(core, thr)
@@ -272,7 +272,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     argv = argv if argv is not None else sys.argv[1:]
     release, cases = argv[0], argv[1:]
     results = [build_case(release, c) for c in cases]
-    (DATA / release / "pilot_summary.json").write_text(json.dumps(results, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
+    (DATA / release / "pilot_summary.json").write_text(json.dumps(results, indent=1, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n")
     (DATA / release / "REPORT.md").write_text(report(release, results), encoding="utf-8")
     print(DATA / release / "REPORT.md")
     return 0

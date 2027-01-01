@@ -52,8 +52,8 @@ def _frame(event: dict, bundle: dict) -> dict:
 def _row(case_id: str, passage_id, start, end, a_frame, b_frame) -> dict:
     return {"case_id": case_id, "passage_id": passage_id or "", "sentence_start": start if start is not None else "",
             "sentence_end": end if end is not None else "",
-            "coder_a_frame": json.dumps(a_frame, sort_keys=True) if a_frame else "",
-            "coder_b_frame": json.dumps(b_frame, sort_keys=True) if b_frame else "", **_BLANK}
+            "coder_a_frame": json.dumps(a_frame, sort_keys=True, allow_nan=False) if a_frame else "",
+            "coder_b_frame": json.dumps(b_frame, sort_keys=True, allow_nan=False) if b_frame else "", **_BLANK}
 
 
 def rows_from_intersection(case_id: str, a: dict, b: dict) -> List[dict]:
@@ -110,7 +110,7 @@ def write_sheet(rows: Sequence[dict], dest: Path) -> tuple:
             writer.writerow({k: row.get(k, "") for k in COLUMNS})
     with jsonl_path.open("w", encoding="utf-8") as fh:
         for row in rows:
-            fh.write(json.dumps({k: row.get(k, "") for k in COLUMNS}, sort_keys=True) + "\n")
+            fh.write(json.dumps({k: row.get(k, "") for k in COLUMNS}, sort_keys=True, allow_nan=False) + "\n")
     return csv_path, jsonl_path
 
 

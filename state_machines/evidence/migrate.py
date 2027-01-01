@@ -128,7 +128,7 @@ def main(argv=None) -> int:
     argv = argv if argv is not None else sys.argv[1:]
     src, dst = Path(argv[0]), Path(argv[1])
     out, review = migrate(json.loads(src.read_text(encoding="utf-8"), parse_constant=_reject_json_constant))
-    dst.write_text(json.dumps(out, indent=1, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
+    dst.write_text(json.dumps(out, indent=1, ensure_ascii=False, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
     print(f"{dst}: {len(review)} items need review")
     for line in review:
         print("  " + line)

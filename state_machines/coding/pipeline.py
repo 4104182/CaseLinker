@@ -94,7 +94,7 @@ def code(cases: List[str], text_root: Path, out: Path, selective: bool = False) 
                     corpus = status.setdefault("frame_drops", C.empty_drops())
                     C.add_drops(corpus, drops)
                 status[f"{coder}/{case_id}"] = entry
-                suffix = f" frame_drops {json.dumps(drops, sort_keys=True)}" if drops else ""
+                suffix = f" frame_drops {json.dumps(drops, sort_keys=True, allow_nan=False)}" if drops else ""
                 print(f"{coder} {case_id}: {len(bundle['events'])} events in {time.time() - t:.0f}s{suffix}", flush=True)
             except BaseException as exc:            # noqa: BLE001 - a failed case is recorded, not fatal
                 if isinstance(exc, KeyboardInterrupt):
@@ -228,14 +228,14 @@ def resolve_cases(cases: List[str], out: Path, text_root: Optional[Path] = None,
                 summary[case_id] = {"failed": "a model page did not parse"}
                 continue
             record = empty_case_record(case_id, a, left_counts, right_counts, reason="no_acts")
-            (out / sub / f"{case_id}.json").write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+            (out / sub / f"{case_id}.json").write_text(json.dumps(record, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
             summary[case_id] = {"events": 0, "no_acts": True}
             continue
         if policy == POLICY_ID:
             loaded = _pages(text_root, case_id)
             pages, page_docs = loaded if loaded else (None, None)
             result = from_bundles(a, b, pages=pages, page_docs=page_docs, case_id=case_id, text_root=text_root)
-            (out / sub / f"{case_id}.json").write_text(json.dumps(result, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+            (out / sub / f"{case_id}.json").write_text(json.dumps(result, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
             summary[case_id] = {"act_policy": POLICY_ID, "published": len(result["published"])}
             _record_disagreement(case_id, a, b, out, summary[case_id], policy, result)
             continue
@@ -248,19 +248,19 @@ def resolve_cases(cases: List[str], out: Path, text_root: Optional[Path] = None,
         report["parser_events"] = sum(e.get("notes") == "docket-parser" for e in bundle["events"])
         if not bundle["events"]:
             record = empty_case_record(case_id, a, left_counts, right_counts, reason="no_agreed_acts")
-            (out / sub / f"{case_id}.json").write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-            (out / reports / f"{case_id}.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+            (out / sub / f"{case_id}.json").write_text(json.dumps(record, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
+            (out / reports / f"{case_id}.json").write_text(json.dumps(report, indent=1, allow_nan=False) + "\n", encoding="utf-8")
             summary[case_id] = {"events": 0, "no_agreed_acts": True, "report": report,
                                 "parser_events": report["parser_events"],
                                 "agreement_model_coded": report["agreement_model_coded"]}
             _record_disagreement(case_id, a, b, out, summary[case_id], policy)
             continue
-        (out / sub / f"{case_id}.json").write_text(json.dumps(bundle, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-        (out / reports / f"{case_id}.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+        (out / sub / f"{case_id}.json").write_text(json.dumps(bundle, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
+        (out / reports / f"{case_id}.json").write_text(json.dumps(report, indent=1, allow_nan=False) + "\n", encoding="utf-8")
         summary[case_id] = {"events": len(bundle["events"]), "parser_events": report["parser_events"],
                             "agreement_model_coded": report["agreement_model_coded"]}
         _record_disagreement(case_id, a, b, out, summary[case_id], policy)
-    (out / reports / "SUMMARY.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
+    (out / reports / "SUMMARY.json").write_text(json.dumps(summary, indent=1, allow_nan=False) + "\n", encoding="utf-8")
     return summary
 
 
@@ -272,7 +272,7 @@ def bench(split: str = "all", out: Path = E.REPO_ROOT / "local" / "bench", selec
     resolve_cases(cases, out, BENCH, settle_codes=True, sub="resolved_2b")       # the candidate rule, scored beside the released one
     result = {name: score_dir(out / name, split) for name in ("coder_A", "coder_B", "resolved", "resolved_2b")}
     (out / "reports").mkdir(parents=True, exist_ok=True)
-    (out / "reports" / f"benchmark.{split}.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
+    (out / "reports" / f"benchmark.{split}.json").write_text(json.dumps(result, indent=1, allow_nan=False) + "\n", encoding="utf-8")
     return result
 
 
@@ -299,7 +299,7 @@ def bench_observations(split: str, out: Path, note: str = "", write: bool = Fals
         body["_note"] = note
     if write:
         path = E.REPO_ROOT / "state_machines" / "benchmark" / "results" / f"{O.RULE_VERSION}.{split}.json"
-        path.write_text(json.dumps(body, indent=1) + "\n", encoding="utf-8")
+        path.write_text(json.dumps(body, indent=1, allow_nan=False) + "\n", encoding="utf-8")
     return body
 
 
@@ -311,7 +311,7 @@ def record(split: str, result: dict, note: str = "") -> Path:
     body = {name: dict(r["overall"], cases=r["cases"], cases_without_output=r["missing"]) for name, r in result.items()}
     if note:
         body["_note"] = note
-    path.write_text(json.dumps(body, indent=1) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(body, indent=1, allow_nan=False) + "\n", encoding="utf-8")
     return path
 
 
@@ -368,21 +368,21 @@ def main(argv=None) -> int:
                         if a.collected_fingerprints else None)
         report = preflight(list(a.args), a.text_root, a.out, release_root=a.release_root,
                            fingerprint_table=table, collected_fingerprints=collected_fp)
-        print(json.dumps(report, indent=1))
+        print(json.dumps(report, indent=1, allow_nan=False))
         return 0 if report["ok"] else 1
     elif a.cmd == "code":
-        print(json.dumps(code(a.args, a.text_root, a.out, a.selective), indent=1))
+        print(json.dumps(code(a.args, a.text_root, a.out, a.selective), indent=1, allow_nan=False))
     elif a.cmd == "resolve":
-        print(json.dumps(resolve_cases(a.args, a.out, a.text_root, a.settle_codes, "resolved_2b" if a.settle_codes else "resolved"), indent=1))
+        print(json.dumps(resolve_cases(a.args, a.out, a.text_root, a.settle_codes, "resolved_2b" if a.settle_codes else "resolved"), indent=1, allow_nan=False))
     elif a.cmd == "bench-observations":
-        print(json.dumps(bench_observations(a.split, a.bench_out, a.note, a.record), indent=1))
+        print(json.dumps(bench_observations(a.split, a.bench_out, a.note, a.record), indent=1, allow_nan=False))
     elif a.cmd == "bench":
         r = bench(a.split, a.bench_out, a.selective)
         if a.record:
             record(a.split, r, a.note)
-        print(json.dumps({k: v["overall"] for k, v in r.items()}, indent=1))
+        print(json.dumps({k: v["overall"] for k, v in r.items()}, indent=1, allow_nan=False))
     else:
-        print(json.dumps(release(a.args[0], a.args[1:], a.out, a.text_root, a.observations), indent=1))
+        print(json.dumps(release(a.args[0], a.args[1:], a.out, a.text_root, a.observations), indent=1, allow_nan=False))
     return 0
 
 

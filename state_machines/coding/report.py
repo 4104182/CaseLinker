@@ -400,7 +400,7 @@ def markdown(r: dict) -> str:
          "## Models", "", "| Coder | Model | Digest | Quantization |", "|---|---|---|---|"]
     for name, spec in r["models"]["coders"].items():
         L.append(f"| {name} | `{spec['model']}` | `{spec['digest'][:19]}…` | {spec.get('quantization', '')} |")
-    L += ["", f"Inference: `{json.dumps(r['models']['options'])}`; runtime `{json.dumps(r['models']['runtime'].get('env', {}))}`; prompt `{r['models'].get('prompt', {}).get('version')}`.", "",
+    L += ["", f"Inference: `{json.dumps(r['models']['options'], allow_nan=False)}`; runtime `{json.dumps(r['models']['runtime'].get('env', {}), allow_nan=False)}`; prompt `{r['models'].get('prompt', {}).get('version')}`.", "",
           "## Cases", "", f"{t.get('cases published', 0)} published, {t.get('cases not published', 0)} not published.", "",
           "| Case | Published | Events | Relations both coders asserted | Coder A acts | Coder B acts | Matched | Action κ | SHACL |", "|---|---|---:|---:|---:|---:|---:|---:|---|"]
     for cid, c in r["cases"].items():
@@ -414,7 +414,7 @@ def markdown(r: dict) -> str:
     L += _shacl_md(r["cases"])
     L += ["", "## Coverage and drops", "", "| Measure | Count |", "|---|---:|"] + [f"| {k} | {v} |" for k, v in t.items() if k.startswith("coder_")]
     rel = r["reliability_real_cases"]
-    L += ["", "## Reliability on the real cases", "", f"```json\n{json.dumps(rel, indent=1)}\n```", ""]
+    L += ["", "## Reliability on the real cases", "", f"```json\n{json.dumps(rel, indent=1, allow_nan=False)}\n```", ""]
     L += _observed_md(r.get("observed") or {})
     L += _benchmark_md(r.get("benchmark") or {})
     ref = r.get("reference_real_cases")
@@ -432,7 +432,7 @@ def markdown(r: dict) -> str:
     L += ["## Privacy", "", f"{ps['files']} committed files checked against {ps['deny_terms']} deny-list terms (names from the case captions) "
           f"and {ps['quotes']} stored quotes; {ps.get('listed_values', 0)} platform names and feature words checked against the fixed lists they must "
           f"come from: **{ps['hits']} hits**.", ""]
-    L += ["## Runtime", "", f"```json\n{json.dumps(r['runtime_per_model'], indent=1)}\n```", ""]
+    L += ["## Runtime", "", f"```json\n{json.dumps(r['runtime_per_model'], indent=1, allow_nan=False)}\n```", ""]
     return "\n".join(L)
 
 
@@ -443,7 +443,7 @@ def main(argv=None) -> int:
     ap.add_argument("--pilot", type=Path, help="reference bundles of real cases (<case_id>.json) to compare the release with")
     a = ap.parse_args(argv)
     r = build(a.release_id, a.auto, a.pilot)
-    (DATA / a.release_id / "report.json").write_text(json.dumps(r, indent=1) + "\n", encoding="utf-8")
+    (DATA / a.release_id / "report.json").write_text(json.dumps(r, indent=1, allow_nan=False) + "\n", encoding="utf-8")
     (DATA / a.release_id / "REPORT.md").write_text(markdown(r) + "\n", encoding="utf-8")
     print(DATA / a.release_id / "REPORT.md")
     return 0

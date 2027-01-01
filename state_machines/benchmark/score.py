@@ -286,8 +286,8 @@ def main(argv=None) -> int:
                           manifest_hash=args.manifest_hash or None)
     out = score_dir(args.coded_dir, args.split)
     if args.json:
-        args.json.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
-    print(json.dumps(out["overall"], indent=1))
+        args.json.write_text(json.dumps(out, indent=1, allow_nan=False) + "\n", encoding="utf-8")
+    print(json.dumps(out["overall"], indent=1, allow_nan=False))
     return 0
 
 

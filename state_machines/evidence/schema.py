@@ -203,7 +203,7 @@ def build_schema() -> Dict[str, Any]:
 
 
 def schema_json() -> str:
-    return json.dumps(build_schema(), indent=2, sort_keys=True) + "\n"
+    return json.dumps(build_schema(), indent=2, sort_keys=True, allow_nan=False) + "\n"
 
 
 if __name__ == "__main__":  # pragma: no cover

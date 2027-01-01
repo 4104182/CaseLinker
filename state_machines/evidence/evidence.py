@@ -83,7 +83,7 @@ def load_quotes(case_id: str, root: Optional[Path] = None) -> Dict[str, str]:
 def save_quotes(case_id: str, quotes: Dict[str, str], root: Optional[Path] = None) -> None:
     path = quotes_path(case_id, root)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(dict(sorted(quotes.items())), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(dict(sorted(quotes.items())), indent=1, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
 
 
 class QuoteNotFound(ValueError):

@@ -1,4 +1,4 @@
-"""C2 AST regression guard: enforce allow_nan=False on json.dump/json.dumps in runtime paths."""
+"""C2 AST regression guard: enforce allow_nan=False on all non-test json.dump/json.dumps calls repo-wide."""
 from __future__ import annotations
 
 import ast
@@ -6,7 +6,6 @@ from pathlib import Path
 import unittest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-GUARDED_DIRS = ("caselinker_mcp", "collector", "run", "src")
 
 
 def _call_name(node: ast.AST) -> str:
@@ -24,22 +23,20 @@ def _call_name(node: ast.AST) -> str:
     return ""
 
 
-def _runtime_py_files() -> list[Path]:
-    files: list[Path] = []
-    for d in GUARDED_DIRS:
-        base = REPO_ROOT / d
-        if not base.exists():
-            continue
-        for p in sorted(base.rglob("*.py")):
-            if "tests" not in p.parts and not p.name.startswith("test_") and p.name != "conftest.py":
-                files.append(p)
-    return files
+def _active_non_test_py_files() -> list[Path]:
+    return sorted(
+        p for p in REPO_ROOT.rglob("*.py")
+        if ".git" not in p.parts
+        and "tests" not in p.parts
+        and not p.name.startswith("test_")
+        and p.name != "conftest.py"
+    )
 
 
 class TestC2JsonAllowNanGuards(unittest.TestCase):
-    def test_runtime_json_dump_enforces_allow_nan_false(self) -> None:
+    def test_repo_wide_json_dump_enforces_allow_nan_false(self) -> None:
         violations: list[str] = []
-        for path in _runtime_py_files():
+        for path in _active_non_test_py_files():
             rel = path.relative_to(REPO_ROOT).as_posix()
             tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"), filename=rel)
             for node in ast.walk(tree):

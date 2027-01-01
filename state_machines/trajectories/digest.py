@@ -204,7 +204,7 @@ def render(digest: dict) -> str:
 
 def render_html(digest: dict) -> str:
     """A local coding bench. The page contains the digest and no source text."""
-    payload = json.dumps(digest, ensure_ascii=False).replace("<", "\\u003c")
+    payload = json.dumps(digest, ensure_ascii=False, allow_nan=False).replace("<", "\\u003c")
     template = (Path(__file__).resolve().parent / "coding_bench.html").read_text(encoding="utf-8")
     if "__DIGEST__" not in template:
         raise RuntimeError("coding bench template has no digest slot")
@@ -222,7 +222,7 @@ def main(argv=None) -> int:
     registry = Registry(load(sorted(a.registry.glob("*.yaml"))))
     digest = release_digest(DATA / a.release_id, registry, a.notes)
     a.out.mkdir(parents=True, exist_ok=True)
-    (a.out / "digest.json").write_text(json.dumps(digest, indent=1) + "\n", encoding="utf-8")
+    (a.out / "digest.json").write_text(json.dumps(digest, indent=1, allow_nan=False) + "\n", encoding="utf-8")
     (a.out / "digest.md").write_text(render(digest), encoding="utf-8")
     (a.out / "index.html").write_text(render_html(digest), encoding="utf-8")
     print(f"wrote {a.out / 'index.html'}")

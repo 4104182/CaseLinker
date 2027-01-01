@@ -432,7 +432,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         out = _local(args.release)
         for c in args.cases:
             dz = dossier(args.release, c, refresh_core=args.refresh_core)
-            (out / f"{c}.dossier.json").write_text(json.dumps(dz, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+            (out / f"{c}.dossier.json").write_text(json.dumps(dz, indent=1, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
             print(c, sum(dz["counts"].values()), "items", dz["counts"])
         return 0
     bundle, problems = apply_decisions(args.release, args.case, json.loads(args.decisions.read_text(encoding="utf-8"), parse_constant=_reject_json_constant))
@@ -443,7 +443,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if errors:
         print(f"{args.case}: adjudicated bundle does not validate:\n  " + "\n  ".join(errors[:40]), file=sys.stderr)
         return 1
-    (DATA / args.release / "cases" / f"{args.case}.json").write_text(json.dumps(bundle, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    (DATA / args.release / "cases" / f"{args.case}.json").write_text(json.dumps(bundle, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
     print(f"{args.case}: adjudicated ({len(bundle['events'])} events, {len(bundle['relations'])} relations)")
     return 0
 

@@ -82,7 +82,7 @@ def main(argv=None) -> int:
     items = json.loads(args.records.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     pages = json.loads(args.pages.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     mismatches = check_items(items, pages)
-    json.dump({"checked": len(items), "mismatches": mismatches}, sys.stdout, indent=1)
+    json.dump({"checked": len(items), "mismatches": mismatches}, sys.stdout, indent=1, allow_nan=False)
     sys.stdout.write("\n")
     return 1 if mismatches else 0
 

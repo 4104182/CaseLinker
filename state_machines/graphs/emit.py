@@ -476,4 +476,4 @@ def serialize(graph: CASEGraph) -> str:
     """Deterministic JSON-LD: nodes sorted by @id, keys sorted."""
     doc = json.loads(graph.serialize(), parse_constant=_reject_json_constant)
     doc["@graph"] = sorted(doc["@graph"], key=lambda n: n["@id"])
-    return json.dumps(doc, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
+    return json.dumps(doc, indent=1, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n"

@@ -197,11 +197,11 @@ def extract(case_id: str, text_root: Optional[Path] = None) -> dict:
         files[doc["doc_id"]] = str(pdf.relative_to(source_root()))
         docs.append(doc)                      # in file-name order, as collected: a rerun lists a case's documents as before
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "files.json").write_text(json.dumps(files, indent=1, sort_keys=True) + "\n", encoding="utf-8")   # names on disk: local only
+    (folder / "files.json").write_text(json.dumps(files, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")   # names on disk: local only
     key_path = folder / "case_key.json"
     if v2_active() and (court or docket):
         key_path.write_text(
-            json.dumps({"court": court, "docket_number": docket}, indent=1, sort_keys=True) + "\n",
+            json.dumps({"court": court, "docket_number": docket}, indent=1, sort_keys=True, allow_nan=False) + "\n",
             encoding="utf-8")
     elif key_path.is_file():
         key_path.unlink()
@@ -1585,7 +1585,7 @@ def build_deny(case_id: str, text_root: Optional[Path] = None) -> List[str]:
             for alias in record.get("aliases", []):
                 names |= {word.strip(".,") for word in alias.lower().replace(",", " ").split() if word.strip(".,")}
     terms = sorted(names)
-    (root / "deny.json").write_text(json.dumps(terms, indent=1) + "\n", encoding="utf-8")
+    (root / "deny.json").write_text(json.dumps(terms, indent=1, allow_nan=False) + "\n", encoding="utf-8")
     return terms
 
 
@@ -1606,7 +1606,7 @@ def check(draft_path: Path, text_root: Optional[Path] = None) -> int:
 
 def write_bundle(bundle: dict, quotes: Dict[str, str], out: Path, text_root: Optional[Path] = None) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(bundle, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+    out.write_text(json.dumps(bundle, indent=1, sort_keys=True, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
     store = E.load_quotes(bundle["case_id"], text_root)
     store.update({f"{bundle['coding']['coder_id']}:{k}": v for k, v in quotes.items()})
     E.save_quotes(bundle["case_id"], store, text_root)
@@ -1719,7 +1719,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 print(f"{case}: NOT extracted: {type(exc).__name__}: {exc}", file=sys.stderr)
                 continue
             out = E.text_root() / case / "sources.json"
-            out.write_text(json.dumps(manifest, indent=1) + "\n")
+            out.write_text(json.dumps(manifest, indent=1, allow_nan=False) + "\n")
             print(case, len(manifest["documents"]), "documents",
                   sum(len(d["pages"]) for d in manifest["documents"]), "pages ->", out)
             for d in manifest["documents"]:
@@ -1739,7 +1739,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
     if args.cmd == "agree":
         a, b = json.loads(args.a.read_text(), parse_constant=_reject_json_constant), json.loads(args.b.read_text(), parse_constant=_reject_json_constant)
-        print(json.dumps(agreement(a, b), indent=1))
+        print(json.dumps(agreement(a, b), indent=1, allow_nan=False))
         return 0
     return 2
 

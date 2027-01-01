@@ -47,7 +47,7 @@ def refuse_store(path: Path) -> None:
 
 
 def canonical_bytes(body: dict) -> bytes:
-    return json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return json.dumps(body, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
 
 
 def manifest_sha256(body: dict) -> str:
@@ -159,7 +159,7 @@ def write_manifest(manifest: dict, out_dir: Path) -> Path:
     refuse_store(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / "sealed_manifest.json"
-    path.write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(manifest, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
     return path
 
 

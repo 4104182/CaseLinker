@@ -692,8 +692,8 @@ def main(argv=None) -> int:
         relate(doc, bundle, a.text_root)
     problems = check(doc, a.text_root, bundle)
     if a.out:
-        a.out.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    print(json.dumps({"summary": summary(doc), "problems": problems}, indent=1))
+        a.out.write_text(json.dumps(doc, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
+    print(json.dumps({"summary": summary(doc), "problems": problems}, indent=1, allow_nan=False))
     return 1 if problems else 0
 
 

@@ -164,7 +164,7 @@ class Case:
                          "source_path": f"SYNTHETIC/{self.id} -- {meta['doc_type'].replace('_', ' ')}.pdf",
                          "sha256": E.sha256_text(self.id + doc_id), "ecf_document_number": str(k * 7), "filed_date": None,
                          "page_count": len(pages), "pages": pages})
-        (case_dir / "sources.json").write_text(json.dumps({"case_id": self.id, "documents": docs}, indent=1), encoding="utf-8")
+        (case_dir / "sources.json").write_text(json.dumps({"case_id": self.id, "documents": docs}, indent=1, allow_nan=False), encoding="utf-8")
         passages = []
         for p in self.passages:
             s = self.sentences[p["doc_id"]][p["index"]]
@@ -181,7 +181,7 @@ class Case:
                 "documents": docs, "passages": passages, "participants": self.participants,
                 "events": self.events, "relations": self.relations,
                 "tracks": [{k: v for k, v in t.items() if v is not None} for t in self.tracks.values()]}
-        (case_dir / "gold.json").write_text(json.dumps(gold, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        (case_dir / "gold.json").write_text(json.dumps(gold, indent=1, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8")
         return gold
 
     def _wrap(self, sentence: str) -> str:
@@ -588,7 +588,7 @@ def generate(n: int = 40, seed: int = 7, out: Path = OUT, confirm: int = 20, con
                                                    "confirm": CONFIRM_VERSION, "confirm_seed": confirm_seed, "cases": [g["case_id"] for g in golds],
                                                    "splits": splits,
                                                    "schema_version": V.SCHEMA_VERSION, "codebook_version": V.CODEBOOK_VERSION},
-                                                  indent=1) + "\n", encoding="utf-8")
+                                                  indent=1, allow_nan=False) + "\n", encoding="utf-8")
     return golds
 
 

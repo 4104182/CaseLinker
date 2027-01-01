@@ -134,7 +134,7 @@ FILES = ("affordance_matrix.json", "affordance_matrix.csv", "affordance_case_gri
 def rendered(root: Path) -> dict:
     m = build(root)
     a, b = to_csv(m)
-    return {FILES[0]: json.dumps(m, indent=1, sort_keys=True) + "\n", FILES[1]: a, FILES[2]: b}
+    return {FILES[0]: json.dumps(m, indent=1, sort_keys=True, allow_nan=False) + "\n", FILES[1]: a, FILES[2]: b}
 
 
 def write(root: Path) -> dict:
