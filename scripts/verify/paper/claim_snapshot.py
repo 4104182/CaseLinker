@@ -206,7 +206,7 @@ def snapshot_id_for(corpus_digest: str, code_revision: str) -> str:
 
 def write_stable_json(path: Path, value: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    serialized = json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
+    serialized = json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n"
     path.write_text(serialized, encoding="utf-8", newline="\n")
 
 

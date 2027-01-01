@@ -157,7 +157,7 @@ def main() -> int:
         "agency_count": len(rows),
         "agencies": rows,
     }
-    text = json.dumps(payload, indent=2, sort_keys=True) + "\n"
+    text = json.dumps(payload, indent=2, sort_keys=True, allow_nan=False) + "\n"
     snap_path.write_text(text, encoding="utf-8")
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
     manifest = {
@@ -176,7 +176,7 @@ def main() -> int:
             "sha256": hashlib.sha256(fed_bytes).hexdigest(),
             "bytes": len(fed_bytes),
         }
-    (out_dir / "MANIFEST.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    (out_dir / "MANIFEST.json").write_text(json.dumps(manifest, indent=2, allow_nan=False) + "\n")
     print(f"wrote {snap_path.name} agencies={len(rows)} mode={mode} sha256={digest[:16]}…")
     return 0
 

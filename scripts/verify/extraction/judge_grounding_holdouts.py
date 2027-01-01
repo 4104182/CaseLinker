@@ -165,6 +165,7 @@ def run_pack(path: Path, judge_fn, out_path: Path) -> dict:
                     "method": METHOD,
                 },
                 ensure_ascii=False,
+                allow_nan=False,
             )
         )
     out_path.write_text("\n".join(out_lines) + "\n")

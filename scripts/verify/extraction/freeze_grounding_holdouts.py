@@ -164,10 +164,10 @@ def main() -> int:
     AG_IDS.write_text("\n".join(p["pair_id"] for p in agen) + "\n")
     with LOC_PACK.open("w") as f:
         for row in loc:
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+            f.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
     with AG_PACK.open("w") as f:
         for row in agen:
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+            f.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
     print(f"wrote {LOC_IDS.name} n={len(loc)} (excluded {len(prior)} prior ids)")
     print(f"wrote {AG_IDS.name} n={len(agen)}")
     print(f"working packs: {LOC_PACK.name}, {AG_PACK.name}")

@@ -85,7 +85,7 @@ def main() -> int:
         key = f"{row['case_id']}|{row['mention']}|{row.get('ori') or row.get('code')}"
         row["pair_id"] = hashlib.sha1(key.encode()).hexdigest()[:12]
     SAMPLE_PATH.write_text(
-        json.dumps({"seed": SEED, "n": len(sample), "pairs": sample}, indent=2)
+        json.dumps({"seed": SEED, "n": len(sample), "pairs": sample}, indent=2, allow_nan=False)
     )
     print(f"wrote {SAMPLE_PATH} n={len(sample)} from {len(candidates)} grounded")
     return 0

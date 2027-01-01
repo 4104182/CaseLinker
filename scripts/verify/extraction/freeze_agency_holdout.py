@@ -81,7 +81,7 @@ def main() -> int:
     rng.shuffle(candidates)
     sample = candidates[:N]
     HOLDOUT.write_text(
-        json.dumps({"seed": SEED, "n": len(sample), "role": "holdout", "pairs": sample}, indent=2)
+        json.dumps({"seed": SEED, "n": len(sample), "role": "holdout", "pairs": sample}, indent=2, allow_nan=False)
     )
     print(f"wrote {HOLDOUT} n={len(sample)} (excluded {len(train_ids)} train pair_ids)")
     return 0

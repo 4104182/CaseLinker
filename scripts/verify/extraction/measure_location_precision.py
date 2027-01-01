@@ -127,14 +127,14 @@ def main() -> int:
 
     # Clear demotions for baseline measure
     POLICY_PATH.write_text(
-        json.dumps({"demoted_hint_sources": [], "threshold": 0.95}, indent=2) + "\n"
+        json.dumps({"demoted_hint_sources": [], "threshold": 0.95}, indent=2, allow_nan=False) + "\n"
     )
 
     judgments = []
     for pair in sample:
         j = judge_pair(pair, lg)
         judgments.append({**pair, "judgment": j})
-    JUDGE_PATH.write_text(json.dumps({"pairs": judgments}, indent=2))
+    JUDGE_PATH.write_text(json.dumps({"pairs": judgments}, indent=2, allow_nan=False))
     prec1 = precision_table(judgments)
     demoted = []
     for src, row in prec1.items():
@@ -152,6 +152,7 @@ def main() -> int:
                 },
             },
             indent=2,
+            allow_nan=False,
         )
         + "\n"
     )

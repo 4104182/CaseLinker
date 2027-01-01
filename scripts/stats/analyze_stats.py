@@ -447,7 +447,7 @@ def main():
     
     output_file = project_root / "scripts" / "analysis_results.json"
     with open(output_file, 'w') as f:
-        json.dump(results, f, indent=2)
+        json.dump(results, f, indent=2, allow_nan=False)
     
     print("\n" + "="*80)
     print(f"✓ Analysis complete! Results saved to: {output_file}")

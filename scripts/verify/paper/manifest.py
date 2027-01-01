@@ -305,7 +305,7 @@ def build_manifest(*, root: Path, spec_path: Path) -> dict[str, object]:
 def write_manifest(path: Path, manifest: Mapping[str, object]) -> None:
     """Atomically write a manifest using stable pretty-printed JSON."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    serialized = json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
+    serialized = json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n"
     descriptor, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     temporary_path = Path(temporary_name)
     try:

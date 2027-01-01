@@ -80,7 +80,7 @@ def main() -> int:
     printable = {k: v for k, v in proposal.items() if k not in ("ok", "approved", "positives", "negatives", "prompt_id")}
     print(f"Proposal written to {path}")
     print("It does not run until this dict is committed in compiled_rules.APPROVED:")
-    print(json.dumps(printable, indent=2, ensure_ascii=False))
+    print(json.dumps(printable, indent=2, ensure_ascii=False, allow_nan=False))
     return 0
 
 

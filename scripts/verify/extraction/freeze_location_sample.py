@@ -100,7 +100,7 @@ def main() -> int:
     for row in sample:
         key = f"{row['case_id']}|{row['mention']}|{row['fips']}"
         row["pair_id"] = hashlib.sha1(key.encode()).hexdigest()[:12]
-    SAMPLE_PATH.write_text(json.dumps({"seed": SEED, "n": len(sample), "pairs": sample}, indent=2))
+    SAMPLE_PATH.write_text(json.dumps({"seed": SEED, "n": len(sample), "pairs": sample}, indent=2, allow_nan=False))
     print(f"wrote {SAMPLE_PATH} n={len(sample)} from {len(candidates)} grounded candidates")
     print("hint_source counts:", {k: sum(1 for s in sample if s['hint_source']==k) for k in sorted({s['hint_source'] for s in sample})})
     return 0

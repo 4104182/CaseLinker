@@ -277,9 +277,9 @@ def write_review_sheet(rows: List[Dict[str, Any]], csv_path: Path, json_path: Pa
                     case.get("source", ""),
                     case.get("source_url", ""),
                     ";".join(sorted(row["strata"])),
-                    json.dumps(_to_age_list(case.get("perpetrator_age"))),
-                    json.dumps(_victim_ages(case)),
-                    json.dumps(_victim_age_range(case)),
+                    json.dumps(_to_age_list(case.get("perpetrator_age")), allow_nan=False),
+                    json.dumps(_victim_ages(case), allow_nan=False),
+                    json.dumps(_victim_age_range(case), allow_nan=False),
                     build_context(case, row["strata"]),
                     "",
                     "",
@@ -303,7 +303,7 @@ def write_review_sheet(rows: List[Dict[str, Any]], csv_path: Path, json_path: Pa
             }
         )
     with json_path.open("w", encoding="utf-8") as f:
-        json.dump(sidecar, f, indent=2)
+        json.dump(sidecar, f, indent=2, allow_nan=False)
 
 
 def main() -> None:
