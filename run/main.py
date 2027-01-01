@@ -32,6 +32,12 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 _RUN_DIR = Path(__file__).resolve().parent
 if str(_REPO_ROOT) not in sys.path:
@@ -470,7 +476,7 @@ def _extract_case_text_value(case: Dict[str, Any]) -> str:
             return text
     elif isinstance(raw_data, str) and raw_data.strip():
         try:
-            parsed = json.loads(raw_data)
+            parsed = json.loads(raw_data, parse_constant=_reject_json_constant)
             if isinstance(parsed, dict):
                 text = parsed.get("case_text")
                 if isinstance(text, str) and text.strip():
@@ -1128,8 +1134,8 @@ def nl_llm(
             fn = (tc.get("function") or {}).get("name")
             raw_args = (tc.get("function") or {}).get("arguments") or "{}"
             try:
-                args = json.loads(raw_args) if isinstance(raw_args, str) else {}
-            except json.JSONDecodeError:
+                args = json.loads(raw_args, parse_constant=_reject_json_constant) if isinstance(raw_args, str) else {}
+            except (json.JSONDecodeError, ValueError):
                 args = {}
             if fn != "query_cases_database":
                 tool_payload: Dict[str, Any] = {"error": f"Unknown tool {fn!r}"}
@@ -1186,8 +1192,8 @@ def _parse_facet_constraints_param(raw: Optional[str]) -> Dict[str, List[str]]:
     if not raw or not str(raw).strip():
         return {}
     try:
-        obj = json.loads(raw)
-    except json.JSONDecodeError as exc:
+        obj = json.loads(raw, parse_constant=_reject_json_constant)
+    except (json.JSONDecodeError, ValueError) as exc:
         raise _facet_field_bad_request("facet_constraints must be a JSON object", []) from exc
     if not isinstance(obj, dict):
         raise _facet_field_bad_request("facet_constraints must be a JSON object", [])
@@ -1976,7 +1982,7 @@ def get_frozen_snapshot(request: Request, era: str):
     """
     if not _has_bulk_corpus_access(request):
         raise HTTPException(status_code=403, detail=_CORPUS_FORBIDDEN_DETAIL)
-    eras = json.loads(_SNAPSHOT_ERAS.read_text(encoding="utf-8")).get("eras", {})
+    eras = json.loads(_SNAPSHOT_ERAS.read_text(encoding="utf-8"), parse_constant=_reject_json_constant).get("eras", {})
     if era not in eras:
         raise HTTPException(status_code=404, detail=f"unknown snapshot era {era!r}")
     base = os.environ.get("CASELINKER_SNAPSHOT_DIR", "").strip()
@@ -2717,7 +2723,7 @@ def get_stats(request: Request, scope: CorpusScope = Query("all", description="a
             """Parse JSON string fields or return list/array as-is"""
             if isinstance(field, str):
                 try:
-                    return json.loads(field)
+                    return json.loads(field, parse_constant=_reject_json_constant)
                 except:
                     return []
             return field if field else []
@@ -2968,7 +2974,7 @@ def get_case_ids_by_filter(
         def parse_field(field):
             if isinstance(field, str):
                 try:
-                    return json.loads(field)
+                    return json.loads(field, parse_constant=_reject_json_constant)
                 except Exception:
                     return []
             return field if field else []
@@ -3199,7 +3205,7 @@ def get_detailed_stats(request: Request, scope: CorpusScope = Query("all", descr
         def parse_field(field):
             if isinstance(field, str):
                 try:
-                    return json.loads(field)
+                    return json.loads(field, parse_constant=_reject_json_constant)
                 except:
                     return []
             return field if field else []
@@ -3431,10 +3437,10 @@ def _parse_jsonish_list(field: Any) -> List[str]:
         return [str(x).strip() for x in field if x is not None and str(x).strip()]
     if isinstance(field, str):
         try:
-            parsed = json.loads(field)
+            parsed = json.loads(field, parse_constant=_reject_json_constant)
             if isinstance(parsed, list):
                 return [str(x).strip() for x in parsed if x is not None and str(x).strip()]
-        except (json.JSONDecodeError, TypeError):
+        except (json.JSONDecodeError, TypeError, ValueError):
             pass
         s = field.strip()
         return [s] if s else []
@@ -4176,7 +4182,7 @@ def get_location_stats(request: Request, scope: CorpusScope = Query("all", descr
             if isinstance(locations, str):
                 import json
                 try:
-                    locations = json.loads(locations)
+                    locations = json.loads(locations, parse_constant=_reject_json_constant)
                 except:
                     locations = []
             
@@ -4729,8 +4735,8 @@ def _load_platform_affordance_evidence() -> Dict[str, Any]:
     if not _PLATFORM_AFFORDANCE_EVIDENCE_PATH.exists():
         raise HTTPException(status_code=404, detail="platform affordance evidence data not available")
     try:
-        data = json.loads(read_utf8_text_file(_PLATFORM_AFFORDANCE_EVIDENCE_PATH))
-    except (json.JSONDecodeError, OSError) as e:
+        data = json.loads(read_utf8_text_file(_PLATFORM_AFFORDANCE_EVIDENCE_PATH), parse_constant=_reject_json_constant)
+    except (json.JSONDecodeError, OSError, ValueError) as e:
         logger.exception("platform affordance evidence load failed: %s", e)
         raise HTTPException(status_code=500, detail="Failed to load platform affordance evidence")
     if not isinstance(data, dict) or not isinstance(data.get("records"), list):
@@ -4816,17 +4822,17 @@ def _platform_affordance_evidence_cases(
 def _load_case_studies_content() -> Dict[str, Any]:
     if not _CASE_STUDIES_CONTENT_PATH.exists():
         return {"version": 0, "eras": [], "case_studies": [], "default_google_form_url": ""}
-    return json.loads(read_utf8_text_file(_CASE_STUDIES_CONTENT_PATH))
+    return json.loads(read_utf8_text_file(_CASE_STUDIES_CONTENT_PATH), parse_constant=_reject_json_constant)
 
 
 def _load_case_study_notes() -> List[Dict[str, Any]]:
     if not _CASE_STUDIES_NOTES_PATH.exists():
         return []
     try:
-        data = json.loads(read_utf8_text_file(_CASE_STUDIES_NOTES_PATH))
+        data = json.loads(read_utf8_text_file(_CASE_STUDIES_NOTES_PATH), parse_constant=_reject_json_constant)
         notes = data.get("notes", []) if isinstance(data, dict) else []
         return notes if isinstance(notes, list) else []
-    except (json.JSONDecodeError, OSError):
+    except (json.JSONDecodeError, OSError, ValueError):
         return []
 
 
@@ -5335,8 +5341,8 @@ _INVESTIGATION_SKIP = {
 def _investigation_row(case_id: str, path: str, file: Path, kind: str) -> Dict[str, Any]:
     """What the graph page searches a PACER graph by: its classes, agencies and labels."""
     try:
-        doc = json.loads(file.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        doc = json.loads(file.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
+    except (OSError, json.JSONDecodeError, ValueError):
         doc = {}
     classes: set = set()
     agencies: set = set()
@@ -5404,7 +5410,7 @@ def api_ontology_pacer():
     if root is None:
         return JSONResponse(content={"release": None, "cases": [], "n": 0, "investigations": _pacer_investigations(None, [])},
                             headers={"Cache-Control": "public, max-age=300"})
-    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     # Only graphs a store holds: an empty trajectory or observation graph is not loaded.
     cases = [{"case_id": c["case_id"],
               "graphs": {k: v["iri"] for k, v in c["graphs"].items() if 0 not in (v.get("chains"), v.get("observations"))},
@@ -5483,7 +5489,7 @@ def _ontology_lookup_text(value: Any) -> str:
 def _ontology_parse_list_field(field: Any) -> list:
     if isinstance(field, str):
         try:
-            field = json.loads(field)
+            field = json.loads(field, parse_constant=_reject_json_constant)
         except Exception:
             return []
     return field if isinstance(field, list) else []
@@ -6239,8 +6245,8 @@ async def create_proposal(request: Request):
     if len(raw) > 8192:
         raise HTTPException(status_code=413, detail="Proposal is larger than 8192 bytes.")
     try:
-        payload = json.loads(raw)
-    except json.JSONDecodeError:
+        payload = json.loads(raw, parse_constant=_reject_json_constant)
+    except (json.JSONDecodeError, ValueError):
         raise HTTPException(status_code=400, detail="Proposal must be JSON.")
     if not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail="Proposal must be an object.")

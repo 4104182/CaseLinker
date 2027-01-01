@@ -16,6 +16,12 @@ from rdflib.plugins.sparql.algebra import translateQuery
 from rdflib.plugins.sparql.parser import parseQuery, parseUpdate
 from rdflib.plugins.sparql.parserutils import CompValue
 
+
+def _reject_json_constant(value: str) -> None:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+
 DEFAULT_LIMIT = 1000
 MAX_LIMIT = 10_000
 
@@ -249,7 +255,7 @@ def check_sparql_json_body(status_code: int, media_type: Optional[str], body: by
     if status_code != 200 or "sparql-results+json" not in (media_type or "").lower():
         return
     try:
-        json.loads(body)
+        json.loads(body, parse_constant=_reject_json_constant)
     except ValueError as exc:
         raise SparqlRejected(
             504,
