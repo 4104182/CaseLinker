@@ -8,6 +8,7 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Optional
+from urllib.parse import unquote, urlsplit
 
 from caselinker.storage.case_storage_base import CaseStorageBase, Dialect
 from caselinker.storage.provenance import apply_sqlite_provenance_schema
@@ -16,7 +17,7 @@ from caselinker.storage.provenance import apply_sqlite_provenance_schema
 def _file_of(db_path: str) -> str:
     """The file behind a path or a ``file:...?mode=ro`` URI."""
     db_path = str(db_path)
-    return db_path[5:].split("?", 1)[0] if db_path.startswith("file:") else db_path
+    return unquote(urlsplit(db_path).path) if db_path.startswith("file:") else db_path
 
 
 def get_connection(db_path: str, encryption_key: Optional[str] = None):
@@ -59,7 +60,7 @@ class CaseStorage(CaseStorageBase):
         """Storage over an existing file opened with SQLite ``mode=ro``: no schema setup, no writes.
         Used by the AfH numbers, which must never change their input database."""
         obj = cls.__new__(cls)
-        obj.db_path = f"file:{Path(db_path).resolve()}?mode=ro"
+        obj.db_path = f"{Path(db_path).resolve().as_uri()}?mode=ro"
         return obj
 
     @contextmanager
