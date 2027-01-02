@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import multiprocessing
 import os
 import signal
@@ -20,6 +21,8 @@ _kept: Dict[Tuple[Any, ...], ProcessPoolExecutor] = {}
 def default_workers(gigabytes: float = 1.0) -> int:
     """How many processes suit this machine: its cores less one, or as many as fit in half
     of its memory when each needs ``gigabytes``."""
+    if isinstance(gigabytes, bool) or not math.isfinite(gigabytes) or gigabytes <= 0:
+        gigabytes = 1.0
     cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 1
     fit = cores
     if hasattr(os, "sysconf"):
@@ -30,7 +33,11 @@ def default_workers(gigabytes: float = 1.0) -> int:
 
 def ingest_workers() -> int:
     """``INGEST_WORKERS`` when it is a positive integer, else ``default_workers()``."""
-    workers = int(os.environ.get("INGEST_WORKERS") or 0)
+    raw = os.environ.get("INGEST_WORKERS")
+    try:
+        workers = int(raw) if raw is not None and raw.strip() else 0
+    except ValueError:
+        workers = 0
     return workers if workers > 0 else default_workers()
 
 
