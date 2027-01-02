@@ -146,7 +146,7 @@ def collapse_double_apostrophes(label: str) -> str:
     Normalizes unicode/grave/acute quotes to ASCII `'`, collapses doubles, and
     repairs ``Sheriff's 's`` → ``Sheriff's``. Safe to call before weld-split.
     """
-    s = (label or "").strip()
+    s = label.strip() if isinstance(label, str) else ""
     if not s:
         return s
     # Unicode / typographic apostrophes → ASCII possessive marker
@@ -238,7 +238,7 @@ def split_merge_glued_agencies(label: str) -> List[str]:
     Iterates until no rule matches. Does not split single-org names like
     ``Sheriff's Office Detective Bureau`` or ``Attorney General's Bureau of …``.
     """
-    s = collapse_double_apostrophes((label or "").strip())
+    s = collapse_double_apostrophes(label)
     if not s:
         return []
 
@@ -328,7 +328,7 @@ def dedupe_generic_state_police(agencies: List[str]) -> List[str]:
 
     Does not infer state for generic-only cases (no prefixed sibling).
     """
-    if not any(a in _GENERIC_STATE_POLICE_LABELS for a in agencies):
+    if not any(isinstance(a, str) and a in _GENERIC_STATE_POLICE_LABELS for a in agencies):
         return agencies
     has_prefixed = any(
         isinstance(a, str)
@@ -338,12 +338,12 @@ def dedupe_generic_state_police(agencies: List[str]) -> List[str]:
     )
     if not has_prefixed:
         return agencies
-    return [a for a in agencies if a not in _GENERIC_STATE_POLICE_LABELS]
+    return [a for a in agencies if not (isinstance(a, str) and a in _GENERIC_STATE_POLICE_LABELS)]
 
 
 def drop_non_le_agencies(agencies: List[str]) -> List[str]:
     """Remove known non-LE participant-list orgs (e.g. Rahab Ministries)."""
-    return [a for a in agencies if (a or "").strip() not in _NON_LE_AGENCY_LABELS]
+    return [a for a in agencies if (a.strip() if isinstance(a, str) else "") not in _NON_LE_AGENCY_LABELS]
 
 
 # Unlabeled buckets — not a distinct named agency.
@@ -623,7 +623,7 @@ def _is_stats_agency_fragment(label: str) -> bool:
 
 def agency_variant_key(label: str) -> str:
     """Merge key: case, punctuation, PD/SO, state abbrevs, leading 'the', possessives."""
-    s = (label or "").strip()
+    s = label.strip() if isinstance(label, str) else ""
     if not s:
         return ""
     s = s.replace("\u2019", "'").replace("\u2018", "'")
