@@ -175,8 +175,11 @@ def mismatched_inputs(meta: object, live: object) -> list[str]:
         out.append("extraction_run_fingerprint")
     if m.get("platform_pairs_sha256") != lv.get("platform_pairs_sha256"):
         out.append("platform_pairs_sha256")
-    rc, lc = m.get("code_versions") or {}, lv.get("code_versions") or {}
-    out.extend(f"code:{k}" for k in sorted(set(rc) | set(lc)) if rc.get(k) != lc.get(k))
+    rc, lc = m.get("code_versions"), lv.get("code_versions")
+    if isinstance(rc, Mapping) and isinstance(lc, Mapping):
+        out.extend(f"code:{k}" for k in sorted(set(rc) | set(lc)) if rc.get(k) != lc.get(k))
+    elif rc != lc:
+        out.append("code_versions")
     return out
 
 
