@@ -301,8 +301,12 @@ def _people_from_spans(text: str, spans: Iterable) -> Tuple[Set[str], Set[str]]:
     """(full names, surnames) read from person spans, in memory only."""
     full: Set[str] = set()
     surnames: Set[str] = set()
+    raw_text = text if isinstance(text, str) else ""
     for s, e in spans or ():
-        name = _norm_name((text or "")[int(s):int(e)])
+        s_i, e_i = int(s), int(e)
+        if s_i < 0 or e_i <= s_i:
+            continue
+        name = _norm_name(raw_text[s_i:e_i])
         toks = [t.strip(".,’'") for t in name.split() if t.strip(".,").lower() not in NAME_SUFFIXES]
         if len(toks) >= 2:
             full.add(name)
@@ -742,7 +746,7 @@ def person_spans(text: str, ner_person_spans: Iterable = (), not_people: Iterabl
 
 def redact(text: str, spans: Iterable, offset: int = 0) -> str:
     """``text`` with every person span replaced by ``[PERSON]``. ``offset``: where ``text`` starts in the case text."""
-    text = text or ""
+    text = text if isinstance(text, str) else ""
     out, pos = [], 0
     for s, e in sorted((int(a) - offset, int(b) - offset) for a, b in spans or ()):
         if e <= 0 or s >= len(text):
@@ -761,10 +765,11 @@ def redact(text: str, spans: Iterable, offset: int = 0) -> str:
 
 def redact_excerpt(excerpt: str, case_text: str, spans: Iterable) -> str:
     """Redact a stored excerpt (an admission quote or context) by locating it in the case text."""
-    excerpt = excerpt or ""
+    excerpt = excerpt if isinstance(excerpt, str) else ""
     if not excerpt:
         return excerpt
-    at = (case_text or "").find(excerpt)
+    case_text = case_text if isinstance(case_text, str) else ""
+    at = case_text.find(excerpt)
     if at < 0:
         # Excerpts can be whitespace-normalized; match on a normalized copy.
         norm = re.sub(r"\s+", " ", case_text or "")
@@ -786,4 +791,5 @@ def _spans_in_normalized(text: str, spans: Iterable) -> List[List[int]]:
             j += 1
         prev_space = is_space
     mapping.append(j)
-    return [[mapping[min(s, len(mapping) - 1)], mapping[min(e, len(mapping) - 1)]] for s, e in spans or ()]
+    last = len(mapping) - 1
+    return [[mapping[max(0, min(int(s), last))], mapping[max(0, min(int(e), last))]] for s, e in spans or ()]
