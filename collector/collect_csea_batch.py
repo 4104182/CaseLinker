@@ -11,7 +11,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from urllib.parse import urljoin, urlparse
+from urllib.parse import parse_qs, urljoin, urlparse
 
 import requests
 from bs4 import BeautifulSoup
@@ -248,11 +248,18 @@ def _is_more_listing(url: str, start: str) -> bool:
     """Follow listing pagers only. Article URLs are not pagers."""
     if url.split("#", 1)[0] == start.split("#", 1)[0]:
         return False
-    path = urlparse(url).path.lower()
-    start_path = urlparse(start).path.lower().rstrip("/")
-    if not path.startswith(start_path):
+    parsed = urlparse(url)
+    start_parsed = urlparse(start)
+    if (
+        parsed.scheme.lower() != start_parsed.scheme.lower()
+        or parsed.netloc.lower() != start_parsed.netloc.lower()
+    ):
         return False
-    return "/page/" in path or "start=" in url.lower()
+    path = parsed.path.lower()
+    start_path = start_parsed.path.lower().rstrip("/")
+    if path != start_path and not path.startswith(start_path + "/"):
+        return False
+    return "/page/" in path or any(k.lower() == "start" for k in parse_qs(parsed.query))
 
 
 def harvest_keyword_listing(source: str, start: str, predicate) -> tuple[list[str], list[dict]]:
