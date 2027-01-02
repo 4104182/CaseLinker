@@ -138,22 +138,35 @@ def model_digest(cfg: Dict[str, Any]) -> str:
 class LLMCache:
     def __init__(self, path: str):
         self.conn = sqlite3.connect(path)
-        self.conn.execute(
-            """CREATE TABLE IF NOT EXISTS llm_cache (
-                cache_key TEXT PRIMARY KEY,
-                provider TEXT NOT NULL,
-                model TEXT NOT NULL,
-                model_digest TEXT NOT NULL,
-                prompt_id TEXT NOT NULL,
-                prompt_sha256 TEXT NOT NULL,
-                params_json TEXT NOT NULL,
-                input_sha256 TEXT NOT NULL,
-                response_json TEXT NOT NULL,
-                latency_ms INTEGER,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )"""
-        )
-        self.conn.commit()
+        try:
+            self.conn.execute(
+                """CREATE TABLE IF NOT EXISTS llm_cache (
+                    cache_key TEXT PRIMARY KEY,
+                    provider TEXT NOT NULL,
+                    model TEXT NOT NULL,
+                    model_digest TEXT NOT NULL,
+                    prompt_id TEXT NOT NULL,
+                    prompt_sha256 TEXT NOT NULL,
+                    params_json TEXT NOT NULL,
+                    input_sha256 TEXT NOT NULL,
+                    response_json TEXT NOT NULL,
+                    latency_ms INTEGER,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )"""
+            )
+            self.conn.commit()
+        except Exception:
+            self.conn.close()
+            raise
+
+    def close(self) -> None:
+        self.conn.close()
+
+    def __enter__(self) -> "LLMCache":
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        self.close()
 
     def get(self, key: str) -> Optional[Tuple[str, int]]:
         row = self.conn.execute("SELECT response_json, latency_ms FROM llm_cache WHERE cache_key=?", (key,)).fetchone()
