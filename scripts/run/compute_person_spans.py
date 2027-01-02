@@ -23,6 +23,7 @@ import json
 import sqlite3
 import sys
 import time
+from contextlib import closing
 from pathlib import Path
 
 
@@ -52,6 +53,10 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--ids-with-admissions", action="store_true", help="only cases with perpetrator_admissions")
     args = ap.parse_args()
+    if args.batch < 1:
+        ap.error("--batch must be 1 or more")
+    if args.limit < 0:
+        ap.error("--limit must be 0 or more")
 
     import stanza
     nlp = stanza.Pipeline("en", processors="tokenize,ner", download_method=None, verbose=False)
@@ -61,9 +66,9 @@ def main() -> None:
     if out.exists():
         done = {json.loads(line, parse_constant=_reject_json_constant)["case_id"] for line in out.read_text().splitlines() if line.strip()}
 
-    db = sqlite3.connect(args.sqlite)
     where = "WHERE extracted_features LIKE '%\"perpetrator_admissions\": [{%'" if args.ids_with_admissions else ""
-    rows = [(cid, case_text(rd)) for cid, rd in db.execute(f"SELECT id, raw_data FROM cases {where} ORDER BY id")]
+    with closing(sqlite3.connect(f"{Path(args.sqlite).resolve().as_uri()}?mode=ro", uri=True)) as db:
+        rows = [(cid, case_text(rd)) for cid, rd in db.execute(f"SELECT id, raw_data FROM cases {where} ORDER BY id")]
     rows = [(cid, t) for cid, t in rows if cid not in done and t.strip()]
     if args.limit:
         rows = rows[: args.limit]
