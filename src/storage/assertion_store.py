@@ -191,8 +191,7 @@ def _open_review_mentions(cursor: Any, case_id: str, field: str, dialect: str) -
             item = json.loads(raw or "{}", parse_constant=_reject_json_constant)
         except (json.JSONDecodeError, ValueError):
             continue
-        if isinstance(item, dict):
-            keys.add(_review_mention_key(item))
+        keys.add(_review_mention_key(item))
     return keys
 
 
@@ -253,10 +252,11 @@ def write_resolutions(
             key = _review_mention_key(item)
             if key in open_mentions:
                 continue
+            reason = (item.get("reason") if isinstance(item, dict) else None) or "review"
             cursor.execute(
                 f"""INSERT INTO review_queue (run_id, case_id, field, rule_set_version, reason, detail_json)
                     VALUES ({", ".join([ph] * 6)})""",
-                (run_id, case_id, field, res["rule_set_version"], item.get("reason", "review"), _dumps(item)),
+                (run_id, case_id, field, res["rule_set_version"], reason, _dumps(item)),
             )
             open_mentions.add(key)
         _close_stale_review_mentions(
