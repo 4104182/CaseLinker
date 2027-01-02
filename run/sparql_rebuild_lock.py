@@ -26,18 +26,24 @@ def lock_path() -> Path:
 
 def acquire_rebuild_lock() -> Path:
     path = lock_path()
-    path.write_text(datetime.now(timezone.utc).isoformat(), encoding="utf-8")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(datetime.now(timezone.utc).isoformat())
     _redis_set_flag()
     return path
 
 
 def release_rebuild_lock() -> None:
-    lock_path().unlink(missing_ok=True)
+    path = lock_path()
+    if not path.is_symlink():
+        path.unlink(missing_ok=True)
     _redis_clear_flag()
 
 
 def rebuild_in_progress() -> bool:
-    if lock_path().is_file():
+    path = lock_path()
+    if not path.is_symlink() and path.is_file():
         return True
     return _redis_flag_set()
 
