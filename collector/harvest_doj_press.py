@@ -42,7 +42,7 @@ import time
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlunparse
 
 import requests
 
@@ -228,8 +228,8 @@ def canonical_url(raw: str) -> str:
     elif raw.startswith("/"):
         raw = "https://www.justice.gov" + raw
     parsed = urlparse(raw)
-    if parsed.netloc in ("justice.gov",):
-        raw = raw.replace("://justice.gov", "://www.justice.gov", 1)
+    if parsed.netloc.lower() == "justice.gov":
+        raw = urlunparse(parsed._replace(netloc="www.justice.gov"))
     return raw
 
 
