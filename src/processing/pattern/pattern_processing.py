@@ -2796,8 +2796,14 @@ def victim_age_span(case_demo: Any) -> Optional[Dict[str, int]]:
     if not isinstance(case_demo, dict):
         return None
     span = case_demo.get('age_range') if isinstance(case_demo.get('age_range'), dict) else {}
-    values = [a for a in (case_demo.get('ages') or []) if isinstance(a, int)]
-    values += [span[k] for k in ('min', 'max') if isinstance(span.get(k), int)]
+    raw_ages = case_demo.get('ages')
+    ages_seq = raw_ages if isinstance(raw_ages, (list, tuple, set)) else ()
+    values = [a for a in ages_seq if isinstance(a, int) and not isinstance(a, bool)]
+    values += [
+        span[k]
+        for k in ('min', 'max')
+        if isinstance(span.get(k), int) and not isinstance(span.get(k), bool)
+    ]
     return {'min': min(values), 'max': max(values)} if values else None
 
 
