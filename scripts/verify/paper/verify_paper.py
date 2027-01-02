@@ -118,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
     # default-path failure mode.
     if args.snapshot is not None or args.against_snapshot is not None:
         code_revision = args.code_revision or git_code_revision(REPO_ROOT)
-        conn = sqlite3.connect(str(args.db))
+        conn = sqlite3.connect(f"{Path(args.db).resolve().as_uri()}?mode=ro", uri=True)
         try:
             corpus = pin_corpus(conn)
         finally:
