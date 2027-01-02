@@ -94,7 +94,12 @@ def district_from_slug(code: str) -> Optional[str]:
 
 def district_from_court_id(court_id: str) -> Optional[str]:
     """``flmd`` or ``mdd``, the short name a federal court uses in its own address and in CourtListener."""
-    state, division = _POSTAL.get(court_id[:2]), court_id[2:]
+    if not isinstance(court_id, str):
+        return None
+    norm = court_id.lower().strip()
+    if len(norm) < 3:
+        return None
+    state, division = _POSTAL.get(norm[:2]), norm[2:]
     if not state or division not in ("d", *_DIV):
         return None
     return canonical_district(_DIV.get(division), state)
