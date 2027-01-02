@@ -53,8 +53,18 @@ def statute_assertions(text: str, sentence_candidates: List[Dict], kind_of) -> L
         return []
     out = []
     for cand in sentence_candidates:
+        if not isinstance(cand, dict):
+            continue
+        start, end = cand.get("span_start"), cand.get("span_end")
+        if start is None or end is None:
+            continue
         months = (cand.get("extras") or {}).get("months")
-        if months is None or kind_of(cand["span_start"], cand["span_end"]) != "unknown":
+        if (
+            not isinstance(months, (int, float))
+            or isinstance(months, bool)
+            or months <= 0
+            or kind_of(start, end) != "unknown"
+        ):
             continue
         for key in statutes:
             label, lo, hi = FEDERAL_BOUNDS[key]
