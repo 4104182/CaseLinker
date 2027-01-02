@@ -35,6 +35,7 @@ import shutil
 import sqlite3
 import sys
 from collections import defaultdict
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
@@ -54,7 +55,9 @@ NAME_EXTRA_KEYS = tuple(people_mask.NAME_KEYS)
 
 def _connect(args) -> Tuple[Any, str]:
     if args.sqlite:
-        return sqlite3.connect(args.sqlite), "sqlite"
+        if args.apply:
+            return sqlite3.connect(args.sqlite), "sqlite"
+        return sqlite3.connect(f"{Path(args.sqlite).resolve().as_uri()}?mode=ro", uri=True), "sqlite"
     url = args.database_url or os.environ.get("DATABASE_URL")
     if not url:
         sys.exit("pass --sqlite PATH or --database-url / DATABASE_URL")
@@ -225,40 +228,41 @@ def main() -> None:
         sys.exit("Postgres --apply needs --i-have-a-backup (take a snapshot first)")
 
     conn, dialect = _connect(args)
-    cur = conn.cursor()
-    cur.execute("SELECT count(*) FROM field_assertions")
-    total_assertions = cur.fetchone()[0]
-    f_updates, f_dropped = migrate_features(cur, dialect, load_spans(args.spans) if args.spans else {})
-    a_updates, scanned = migrate_assertions(cur, dialect)
-    r_updates = migrate_resolutions(cur)
-    print(f"cases.extracted_features: {len(f_updates)} cases would change; by key {f_dropped}")
-    print(f"field_assertions: {total_assertions} rows; {scanned} hold a raw name; {len(a_updates)} would change")
-    print(f"field_resolutions: {len(r_updates)} finals would change")
-
-    if not args.apply:
-        print("dry run: nothing written")
-        return
-
-    ph = _ph(dialect)
-    now = datetime.now().isoformat()
-    try:
-        cur.executemany(
-            f"UPDATE cases SET extracted_features = {ph}, updated_at = {ph} WHERE id = {ph}",
-            [(feats_json, now, case_id) for feats_json, case_id in f_updates],
-        )
-        _lift_triggers(cur, dialect)
-        cur.executemany(f"UPDATE field_assertions SET extras_json = {ph} WHERE id = {ph}", a_updates)
-        cur.executemany(f"UPDATE field_resolutions SET final_json = {ph} WHERE id = {ph}", r_updates)
-        _restore_triggers(cur, dialect)
-        result = verify(cur)
+    with closing(conn):
+        cur = conn.cursor()
         cur.execute("SELECT count(*) FROM field_assertions")
-        if cur.fetchone()[0] != total_assertions or any(result.values()):
-            raise RuntimeError(f"verification failed: {result}")
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    print(f"applied; verify: {verify(cur)}")
+        total_assertions = cur.fetchone()[0]
+        f_updates, f_dropped = migrate_features(cur, dialect, load_spans(args.spans) if args.spans else {})
+        a_updates, scanned = migrate_assertions(cur, dialect)
+        r_updates = migrate_resolutions(cur)
+        print(f"cases.extracted_features: {len(f_updates)} cases would change; by key {f_dropped}")
+        print(f"field_assertions: {total_assertions} rows; {scanned} hold a raw name; {len(a_updates)} would change")
+        print(f"field_resolutions: {len(r_updates)} finals would change")
+
+        if not args.apply:
+            print("dry run: nothing written")
+            return
+
+        ph = _ph(dialect)
+        now = datetime.now().isoformat()
+        try:
+            cur.executemany(
+                f"UPDATE cases SET extracted_features = {ph}, updated_at = {ph} WHERE id = {ph}",
+                [(feats_json, now, case_id) for feats_json, case_id in f_updates],
+            )
+            _lift_triggers(cur, dialect)
+            cur.executemany(f"UPDATE field_assertions SET extras_json = {ph} WHERE id = {ph}", a_updates)
+            cur.executemany(f"UPDATE field_resolutions SET final_json = {ph} WHERE id = {ph}", r_updates)
+            _restore_triggers(cur, dialect)
+            result = verify(cur)
+            cur.execute("SELECT count(*) FROM field_assertions")
+            if cur.fetchone()[0] != total_assertions or any(result.values()):
+                raise RuntimeError(f"verification failed: {result}")
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        print(f"applied; verify: {verify(cur)}")
 
 
 if __name__ == "__main__":
