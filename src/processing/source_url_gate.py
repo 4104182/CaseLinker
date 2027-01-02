@@ -69,13 +69,14 @@ def article_url_key(url: str | None) -> str | None:
     if any(marker in blob for marker in _LISTING_MARKERS):
         return None
     # Yearbook clippings often keep www while the agency row does not.
+    netloc_host = f"[{host}]" if ":" in host else host
     port = parsed.port
     if port is not None and not (
         (parsed.scheme == "http" and port == 80) or (parsed.scheme == "https" and port == 443)
     ):
-        netloc = f"{host}:{port}"
+        netloc = f"{netloc_host}:{port}"
     else:
-        netloc = host
+        netloc = netloc_host
     return urlunsplit((parsed.scheme, netloc, parsed.path, parsed.query, ""))
 
 
