@@ -228,6 +228,11 @@ class ContentSanitizer:
         Returns:
             Dictionary of key facts
         """
+        outcome = case.get('prosecution_outcome')
+        if not isinstance(outcome, dict):
+            outcome = {}
+        charges = outcome.get('charges')
+        charge_count = len(charges) if isinstance(charges, (list, tuple, set)) else 0
         key_facts = {
             'case_id': case.get('id'),
             'source': case.get('source'),
@@ -239,19 +244,25 @@ class ContentSanitizer:
             'investigation_type': case.get('investigation_type'),
             'agencies_involved': case.get('agencies_involved', []),
             'prosecution_outcome': {
-                'booking_status': case.get('prosecution_outcome', {}).get('booking_status'),
-                'charge_count': len(case.get('prosecution_outcome', {}).get('charges', []))
+                'booking_status': outcome.get('booking_status'),
+                'charge_count': charge_count
             },
             'evidence_summary': self._summarize_evidence(case.get('evidence_volume') or {})
         }
         
         # Add demographic ranges (not specific ages)
         victim_demo = case.get('case_demographics') or case.get('victim_demographics')
-        if victim_demo:
+        if isinstance(victim_demo, dict):
             # Same rule as processing.victim_age_span: the stated span widened by any single ages.
             span = victim_demo.get('age_range') if isinstance(victim_demo.get('age_range'), dict) else {}
-            values = [a for a in (victim_demo.get('ages') or []) if isinstance(a, int)]
-            values += [span[k] for k in ('min', 'max') if isinstance(span.get(k), int)]
+            raw_ages = victim_demo.get('ages')
+            ages_seq = raw_ages if isinstance(raw_ages, (list, tuple, set)) else ()
+            values = [a for a in ages_seq if isinstance(a, int) and not isinstance(a, bool)]
+            values += [
+                span[k]
+                for k in ('min', 'max')
+                if isinstance(span.get(k), int) and not isinstance(span.get(k), bool)
+            ]
             if values:
                 key_facts['victim_age_range'] = {'min': min(values), 'max': max(values)}
         
