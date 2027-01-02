@@ -10,6 +10,7 @@ Temporal tagging (evidence family ``temporal``) for CaseLinker 3.0.
 
 from __future__ import annotations
 
+import datetime
 import re
 import sys
 from pathlib import Path
@@ -154,10 +155,18 @@ def date_mentions(text: str) -> List[Dict]:
                 continue  # "Victim Assistance Act of 2018" is a statute name, not an event
             if kind == "mdy":
                 mo, day, year = _month_num(m.group(1)), int(m.group(2)), int(m.group(3))
-                if not mo or not 1 <= day <= 31:
+                if not mo:
+                    continue
+                try:
+                    datetime.date(year, mo, day)
+                except ValueError:
                     continue
                 value = f"{year:04d}-{mo:02d}-{day:02d}"
             elif kind == "iso":
+                try:
+                    datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+                except ValueError:
+                    continue
                 value = m.group(0)
             elif kind == "my":
                 mo = _month_num(m.group(1))
