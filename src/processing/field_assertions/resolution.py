@@ -24,6 +24,7 @@ them. Rules, per mention (one span of the original text):
 from __future__ import annotations
 
 import json
+import math
 import re
 from collections import defaultdict
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
@@ -118,11 +119,22 @@ def _vote(items: List[Dict]) -> Dict[str, Any]:
     role = distinct[0]
     fams = sorted(f for f, v in votes.items() if v == role)
     support = [a for f in fams for a in by_family[f][role]]
-    best = max((a.get("confidence") or 0) for a in support)
+    best = max(
+        (
+            float(c)
+            for a in support
+            for c in (a.get("confidence"),)
+            if isinstance(c, (int, float)) and not isinstance(c, bool) and math.isfinite(c)
+        ),
+        default=0.0,
+    )
     out["role"], out["families"], out["support"] = role, fams, support
     # Weak votes that share one weakness reason (regex and spaCy both reading the same bare child
     # noun) are the same observation twice, not agreement; an LLM or NER read of the window is not.
-    weak_reasons = {(a.get("extras") or {}).get("weak") for a in support}
+    weak_reasons = {
+        a["extras"].get("weak") if isinstance(a.get("extras"), dict) else None
+        for a in support
+    }
     same_weak_basis = best < SINGLE_FAMILY_MIN_CONFIDENCE and len(weak_reasons) == 1 and None not in weak_reasons
     if len(fams) >= 2 and not same_weak_basis:
         out["state"] = "agreed"
