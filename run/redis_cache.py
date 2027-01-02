@@ -80,11 +80,12 @@ def get_case_count(storage_instance=None) -> int:
             # Use provided storage instance
             import sqlite3
             db_conn = sqlite3.connect(storage_instance.db_path)
-            cursor = db_conn.cursor()
-            cursor.execute('SELECT COUNT(*) FROM cases')
-            count = cursor.fetchone()[0]
-            db_conn.close()
-            return count
+            try:
+                cursor = db_conn.cursor()
+                cursor.execute('SELECT COUNT(*) FROM cases')
+                return cursor.fetchone()[0]
+            finally:
+                db_conn.close()
         else:
             # Fallback: create storage instance
             from caselinker.storage.storage import CaseStorage
@@ -100,11 +101,12 @@ def get_case_count(storage_instance=None) -> int:
             storage = CaseStorage(str(db_path))
             import sqlite3
             db_conn = sqlite3.connect(storage.db_path)
-            cursor = db_conn.cursor()
-            cursor.execute('SELECT COUNT(*) FROM cases')
-            count = cursor.fetchone()[0]
-            db_conn.close()
-            return count
+            try:
+                cursor = db_conn.cursor()
+                cursor.execute('SELECT COUNT(*) FROM cases')
+                return cursor.fetchone()[0]
+            finally:
+                db_conn.close()
     except Exception as e:
         print(f"⚠️  Error getting case count: {e}", file=sys.stderr)
         return 0
