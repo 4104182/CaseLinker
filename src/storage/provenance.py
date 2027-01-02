@@ -159,6 +159,8 @@ def canonicalize_url(url: str) -> str:
         raise ValueError("url must not contain credentials")
 
     host = parsed.hostname.lower()
+    if ":" in host:
+        host = f"[{host}]"
     port = parsed.port
     if port is not None and not (
         (scheme == "http" and port == 80) or (scheme == "https" and port == 443)
