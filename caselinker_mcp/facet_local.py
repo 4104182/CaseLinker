@@ -61,11 +61,10 @@ def _parse_constraints(raw: str | Dict[str, List[str]] | None) -> Dict[str, List
         raise ValueError(f"Unknown facet_constraints field(s) {unknown}; allowed: {sorted(valid)}")
     out: Dict[str, List[str]] = {}
     for k, v in obj.items():
-        if isinstance(raw, dict):
-            if v:
-                out[k] = list(v)
-        elif isinstance(v, list):
-            out[k] = [str(x) for x in v if x is not None and str(x).strip()]
+        if isinstance(v, (list, tuple, set)):
+            cleaned = [str(x).strip() for x in v if x is not None and str(x).strip()]
+            if cleaned:
+                out[k] = cleaned
         elif v is not None and str(v).strip():
             out[k] = [str(v).strip()]
     return out
