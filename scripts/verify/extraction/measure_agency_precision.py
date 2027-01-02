@@ -9,6 +9,7 @@ import re
 import sqlite3
 import sys
 from collections import Counter
+from contextlib import closing
 from pathlib import Path
 
 
@@ -102,12 +103,12 @@ def reground_sample(ag, sample: list[dict]) -> list[dict]:
 
 
 def corpus_status_counts(ag) -> Counter:
-    conn = sqlite3.connect(f"file:{ROOT / 'caselinker.db'}?mode=ro", uri=True)
-    conn.row_factory = sqlite3.Row
-    rows = conn.execute(
-        "SELECT id, source, extracted_features FROM cases "
-        "WHERE extracted_features IS NOT NULL"
-    ).fetchall()
+    with closing(sqlite3.connect(f"{(ROOT / 'caselinker.db').resolve().as_uri()}?mode=ro", uri=True)) as conn:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(
+            "SELECT id, source, extracted_features FROM cases "
+            "WHERE extracted_features IS NOT NULL"
+        ).fetchall()
     counts: Counter = Counter()
     ungrounded_reasons: Counter = Counter()
     oor_examples: Counter = Counter()
@@ -133,7 +134,6 @@ def corpus_status_counts(ag) -> Counter:
                 ungrounded_reasons[gnd.get("reason") or "unknown"] += 1
             if st == "out_of_registry":
                 oor_examples[gnd.get("mention") or "?"] += 1
-    conn.close()
     return counts, ungrounded_reasons, oor_examples
 
 

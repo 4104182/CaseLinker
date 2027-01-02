@@ -9,6 +9,7 @@ import json
 import random
 import sqlite3
 import sys
+from contextlib import closing
 from pathlib import Path
 
 
@@ -35,12 +36,12 @@ def _load_lg():
 
 def main() -> int:
     lg = _load_lg()
-    conn = sqlite3.connect(f"file:{ROOT / 'caselinker.db'}?mode=ro", uri=True)
-    conn.row_factory = sqlite3.Row
-    rows = conn.execute(
-        "SELECT id, source, extracted_features, raw_data FROM cases "
-        "WHERE extracted_features IS NOT NULL"
-    ).fetchall()
+    with closing(sqlite3.connect(f"{(ROOT / 'caselinker.db').resolve().as_uri()}?mode=ro", uri=True)) as conn:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(
+            "SELECT id, source, extracted_features, raw_data FROM cases "
+            "WHERE extracted_features IS NOT NULL"
+        ).fetchall()
     candidates = []
     for r in rows:
         feats = json.loads(r["extracted_features"], parse_constant=_reject_json_constant)
@@ -80,7 +81,6 @@ def main() -> int:
                     "sentence": sent[:500],
                 }
             )
-    conn.close()
     rng = random.Random(SEED)
     rng.shuffle(candidates)
     # Stratify a bit by hint_source

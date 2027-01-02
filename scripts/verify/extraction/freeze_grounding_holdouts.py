@@ -15,6 +15,7 @@ import json
 import random
 import sqlite3
 import sys
+from contextlib import closing
 from pathlib import Path
 
 
@@ -75,12 +76,12 @@ def main() -> int:
     prior = _prior_ids()
     lg = _load(ROOT / "src" / "processing" / "location_grounding.py", "location_grounding")
     ag = _load(ROOT / "src" / "processing" / "agency_grounding.py", "agency_grounding")
-    conn = sqlite3.connect(f"file:{ROOT / 'caselinker.db'}?mode=ro", uri=True)
-    conn.row_factory = sqlite3.Row
-    rows = conn.execute(
-        "SELECT id, source, extracted_features, raw_data FROM cases "
-        "WHERE extracted_features IS NOT NULL"
-    ).fetchall()
+    with closing(sqlite3.connect(f"{(ROOT / 'caselinker.db').resolve().as_uri()}?mode=ro", uri=True)) as conn:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(
+            "SELECT id, source, extracted_features, raw_data FROM cases "
+            "WHERE extracted_features IS NOT NULL"
+        ).fetchall()
 
     loc_cands = []
     ag_cands = []
@@ -154,7 +155,6 @@ def main() -> int:
                         "sentence": sent[:800],
                     }
                 )
-    conn.close()
     rng = random.Random(SEED)
     rng.shuffle(loc_cands)
     rng.shuffle(ag_cands)
