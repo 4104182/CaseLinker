@@ -346,11 +346,19 @@ def analyze(
     expansion_cases: list[CaseRec],
     near_dup_threshold: float,
     min_novel_rate: float,
+    url_expansion_count: int = 0,
+    url_double_dip_count: int = 0,
+    harvest_missing_urls: int = 0,
+    duplicate_urls_in_merged: list[tuple[str, list[str]]] | None = None,
 ) -> NoveltyReport:
     rep = NoveltyReport(
         merged_total=len(merged_cases),
         baseline_total=len(baseline_cases),
         new_count=len(expansion_cases),
+        url_expansion_count=url_expansion_count,
+        url_double_dip_count=url_double_dip_count,
+        harvest_missing_urls=harvest_missing_urls,
+        duplicate_urls_in_merged=list(duplicate_urls_in_merged) if duplicate_urls_in_merged is not None else [],
     )
 
     url_to_ids: dict[str, list[str]] = defaultdict(list)
@@ -534,18 +542,17 @@ def main() -> int:
                 file=sys.stderr,
             )
 
-        out = analyze(
+        return analyze(
             cases,
             baseline_cases,
             expansion_cases=expansion,
             near_dup_threshold=args.near_dup,
             min_novel_rate=args.min_novel_rate,
+            url_expansion_count=len(expansion_url_norms),
+            url_double_dip_count=url_double_dip,
+            harvest_missing_urls=harvest_missing,
+            duplicate_urls_in_merged=dup_pairs,
         )
-        out.url_expansion_count = len(expansion_url_norms)
-        out.url_double_dip_count = url_double_dip
-        out.harvest_missing_urls = harvest_missing
-        out.duplicate_urls_in_merged = dup_pairs
-        return out
 
     if args.batch_pdf:
         batch_path = args.batch_pdf.expanduser().resolve()
