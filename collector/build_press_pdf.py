@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import re
 import sys
 import time
@@ -2453,7 +2454,14 @@ def _extract_europol_server_data(html: str, url: str) -> tuple[str, str, str, da
         data = json.loads(match.group(1), parse_constant=_reject_json_constant)
     except (json.JSONDecodeError, ValueError):
         return None
-    node = ((data.get("NodeLoader") or {}).get("node") or {})
+    if not isinstance(data, dict):
+        return None
+    loader = data.get("NodeLoader")
+    if not isinstance(loader, dict):
+        return None
+    node = loader.get("node")
+    if not isinstance(node, dict):
+        return None
     title = str(node.get("title") or "").strip()
     body_html = str(node.get("body") or "")
     body = BeautifulSoup(body_html, "html.parser").get_text("\n", strip=True)
@@ -2462,8 +2470,16 @@ def _extract_europol_server_data(html: str, url: str) -> tuple[str, str, str, da
         return None
     published = node.get("published")
     pub: date | None = None
-    if isinstance(published, (int, float)) and published > 0:
-        pub = datetime.fromtimestamp(int(published), tz=timezone.utc).date()
+    if (
+        isinstance(published, (int, float))
+        and not isinstance(published, bool)
+        and math.isfinite(published)
+        and published > 0
+    ):
+        try:
+            pub = datetime.fromtimestamp(int(published), tz=timezone.utc).date()
+        except (OverflowError, OSError, ValueError):
+            pub = None
     return title, format_display_byline(pub, None), body, pub
 
 
