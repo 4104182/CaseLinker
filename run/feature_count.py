@@ -22,6 +22,7 @@ downstream analysis.
 from __future__ import annotations
 
 import json
+import math
 from typing import Any, Dict, Iterable
 
 from caselinker.sources import count_family
@@ -85,6 +86,8 @@ def _items(value: Any) -> int:
 def _filled(value: Any) -> bool:
     if isinstance(value, str):
         return _stated(value)
+    if isinstance(value, float) and not math.isfinite(value):
+        return False
     return value not in (None, "", [], {}) and value is not False
 
 
@@ -117,7 +120,7 @@ COUNTED: Dict[str, Any] = {
     "relationship_to_victim": lambda v: int(_stated(v)),
     "perpetrator_gender": lambda v: int(_stated(v)),
     "multi_defendant_operation": lambda v: int(v is True),
-    "victim_count": lambda v: int(isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0),
+    "victim_count": lambda v: int(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v > 0),
     "prosecution_outcome": _prosecution,
     "evidence_volume": _evidence,
     "case_demographics": _demographics,
