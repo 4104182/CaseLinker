@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sqlite3
+import tempfile
 from collections import Counter, defaultdict
 from contextlib import closing
 from pathlib import Path
@@ -38,12 +40,38 @@ def words(releases: Iterable[Tuple[str, str]]) -> List[str]:
     return sorted(word for word, n in seen.items() if n >= RELEASES and len(sources[word]) >= SOURCES)
 
 
+def _case_text(raw: str | None) -> str:
+    try:
+        data = json.loads(raw or "{}", parse_constant=_reject_json_constant)
+    except (TypeError, ValueError):
+        return ""
+    return data.get("case_text") or "" if isinstance(data, dict) else ""
+
+
+def _write_atomic(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(content)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp_name, path)
+    except BaseException:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--db", type=Path, default=Path("caselinker.db"))
-    with closing(sqlite3.connect(parser.parse_args().db)) as db:
-        found = words((source, (json.loads(raw or "{}", parse_constant=_reject_json_constant) or {}).get("case_text") or "") for source, raw in db.execute("SELECT source, raw_data FROM cases"))
-    OUT.write_text("\n".join(found) + "\n", encoding="utf-8")
+    args = parser.parse_args()
+    with closing(sqlite3.connect(f"{args.db.resolve().as_uri()}?mode=ro", uri=True)) as db:
+        found = words((source, _case_text(raw)) for source, raw in db.execute("SELECT source, raw_data FROM cases"))
+    _write_atomic(OUT, "\n".join(found) + "\n")
     print(f"{len(found)} words -> {OUT}")
 
 
