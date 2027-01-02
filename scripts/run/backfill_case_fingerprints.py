@@ -25,6 +25,7 @@ Verification, after the backfill:
 from __future__ import annotations
 
 import argparse
+from contextlib import closing
 import json
 import os
 import shutil
@@ -76,16 +77,15 @@ def _print_report(report: dict) -> None:
 
 
 def report_sqlite(path: Path) -> dict:
-    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     rows = []
-    for case_id, source, raw in conn.execute("SELECT id, source, raw_data FROM cases"):
-        text = ""
-        try:
-            text = json.loads(raw or "{}", parse_constant=_reject_json_constant).get("case_text") or ""
-        except (json.JSONDecodeError, ValueError):
+    with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as conn:
+        for case_id, source, raw in conn.execute("SELECT id, source, raw_data FROM cases"):
             text = ""
-        rows.append({"id": case_id, "source": source or "", "case_text": text})
-    conn.close()
+            try:
+                text = json.loads(raw or "{}", parse_constant=_reject_json_constant).get("case_text") or ""
+            except (json.JSONDecodeError, ValueError):
+                text = ""
+            rows.append({"id": case_id, "source": source or "", "case_text": text})
     return report_fingerprints(rows)
 
 
@@ -140,50 +140,49 @@ def prove_resplit(path: Path) -> None:
     """Re-batch stored listing-page texts, including a reversed order."""
     storage = CaseStorage(str(path))
     index = storage.load_fingerprint_index()
-    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-    samples = [
-        ("GBI", "gbi", "gbi.pdf"),
-        ("Idaho ICAC", "idaho_icac", "Idaho_ICAC_All.pdf"),
-        ("AZICAC", "azicac", "azicac.pdf"),
-    ]
-    for source, org, filename in samples:
-        rows = conn.execute(
-            "SELECT id, raw_data FROM cases WHERE source = ? ORDER BY id LIMIT 3",
-            (source,),
-        ).fetchall()
-        articles = []
-        for case_id, raw in rows:
-            text = json.loads(raw or "{}", parse_constant=_reject_json_constant).get("case_text") or ""
-            if len(text) < 80:
+    with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as conn:
+        samples = [
+            ("GBI", "gbi", "gbi.pdf"),
+            ("Idaho ICAC", "idaho_icac", "Idaho_ICAC_All.pdf"),
+            ("AZICAC", "azicac", "azicac.pdf"),
+        ]
+        for source, org, filename in samples:
+            rows = conn.execute(
+                "SELECT id, raw_data FROM cases WHERE source = ? ORDER BY id LIMIT 3",
+                (source,),
+            ).fetchall()
+            articles = []
+            for case_id, raw in rows:
+                text = json.loads(raw or "{}", parse_constant=_reject_json_constant).get("case_text") or ""
+                if len(text) < 80:
+                    continue
+                articles.append((case_id, text, source_file_from_raw(raw) or filename))
+            if len(articles) < 2:
+                print(f"{source}: not enough stored text to resplit")
                 continue
-            articles.append((case_id, text, source_file_from_raw(raw) or filename))
-        if len(articles) < 2:
-            print(f"{source}: not enough stored text to resplit")
-            continue
-        from caselinker.processing.case_fingerprint import assign_content_locked_ids
+            from caselinker.processing.case_fingerprint import assign_content_locked_ids
 
-        def _rows(ordered):
-            return [
-                {"case_text": text, "case_id": f"{org}_2099_001", "year": "2099", "source_file": file_name}
-                for _case_id, text, file_name in ordered
-            ]
+            def _rows(ordered):
+                return [
+                    {"case_text": text, "case_id": f"{org}_2099_001", "year": "2099", "source_file": file_name}
+                    for _case_id, text, file_name in ordered
+                ]
 
-        index = storage.load_fingerprint_index()
-        kept_forward, dups_forward = assign_content_locked_ids(_rows(articles), index)
-        index = storage.load_fingerprint_index()
-        kept_back, dups_back = assign_content_locked_ids(_rows(list(reversed(articles))), index)
-        got = [row["case_id"] for row in kept_back]
-        expected = [case_id for case_id, _text, _file_name in reversed(articles)]
-        print(f"{source} reversed ids {got} expected {expected} dups={len(dups_forward) + len(dups_back)}")
-        if got != expected or dups_forward or dups_back:
-            raise SystemExit(f"{source} resplit did not keep stored ids")
-        if source == "GBI":
-            document = "\n# # # # #\n".join(text for _case_id, text, _file_name in reversed(articles))
-            batched = case_batching(
-                document, org_name=org, source=source, source_file=articles[0][2], fingerprint_index=storage.load_fingerprint_index()
-            )
-            print(f"GBI case_batching reversed returned {[row['case_id'] for row in batched]}")
-    conn.close()
+            index = storage.load_fingerprint_index()
+            kept_forward, dups_forward = assign_content_locked_ids(_rows(articles), index)
+            index = storage.load_fingerprint_index()
+            kept_back, dups_back = assign_content_locked_ids(_rows(list(reversed(articles))), index)
+            got = [row["case_id"] for row in kept_back]
+            expected = [case_id for case_id, _text, _file_name in reversed(articles)]
+            print(f"{source} reversed ids {got} expected {expected} dups={len(dups_forward) + len(dups_back)}")
+            if got != expected or dups_forward or dups_back:
+                raise SystemExit(f"{source} resplit did not keep stored ids")
+            if source == "GBI":
+                document = "\n# # # # #\n".join(text for _case_id, text, _file_name in reversed(articles))
+                batched = case_batching(
+                    document, org_name=org, source=source, source_file=articles[0][2], fingerprint_index=storage.load_fingerprint_index()
+                )
+                print(f"GBI case_batching reversed returned {[row['case_id'] for row in batched]}")
 
 
 def main(argv=None) -> int:
