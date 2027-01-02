@@ -32,6 +32,7 @@ import re
 import sqlite3
 import sys
 from collections import Counter, defaultdict
+from contextlib import closing
 from pathlib import Path
 from typing import Dict, Set
 
@@ -212,17 +213,19 @@ def main() -> None:
     ap.add_argument("--no-api", action="store_true")
     args = ap.parse_args()
 
-    db = sqlite3.connect(args.sqlite)
-    people = case_people(db)
-    ids = sorted(people)
-    if args.cases != "all":
-        random.Random(20261029).shuffle(ids)
-        ids = ids[: int(args.cases)]
-    report: Counter = Counter()
-    report["cases with named people"] = len(people)
-    scan_stored(db, people, report)
-    if not args.no_api:
-        scan_api(args.sqlite, people, ids, report, held_person_values(db, people))
+    with closing(
+        sqlite3.connect(f"{Path(args.sqlite).resolve().as_uri()}?mode=ro", uri=True)
+    ) as db:
+        people = case_people(db)
+        ids = sorted(people)
+        if args.cases != "all":
+            random.Random(20261029).shuffle(ids)
+            ids = ids[: int(args.cases)]
+        report: Counter = Counter()
+        report["cases with named people"] = len(people)
+        scan_stored(db, people, report)
+        if not args.no_api:
+            scan_api(args.sqlite, people, ids, report, held_person_values(db, people))
     if args.graphs:
         scan_graphs(people, report)
     for k in sorted(report):
