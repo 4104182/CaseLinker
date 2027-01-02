@@ -81,11 +81,21 @@ def parse_sparql_json_bindings(payload: str) -> list:
         data = json.loads(payload or "{}", parse_constant=_reject_json_constant)
     except (json.JSONDecodeError, ValueError):
         return []
+    if not isinstance(data, dict):
+        return []
+    results = data.get("results")
+    if not isinstance(results, dict):
+        return []
+    bindings = results.get("bindings")
+    if not isinstance(bindings, list):
+        return []
     out = []
-    for row in data.get("results", {}).get("bindings", []):
+    for row in bindings:
+        if not isinstance(row, dict):
+            continue
         for key in ("g", "case", "s"):
-            cell = row.get(key) or {}
-            if cell.get("type") == "uri" and cell.get("value"):
+            cell = row.get(key)
+            if isinstance(cell, dict) and cell.get("type") == "uri" and cell.get("value"):
                 out.append(str(cell["value"]))
                 break
     return out
