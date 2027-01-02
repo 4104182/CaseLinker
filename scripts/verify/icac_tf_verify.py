@@ -20,6 +20,7 @@ import re
 import sqlite3
 import sys
 from collections import Counter, defaultdict
+from contextlib import closing
 from pathlib import Path
 from typing import Any, Dict, List, Sequence, Set, Tuple
 
@@ -384,9 +385,10 @@ def run(db_path: Path, include_agencies: bool, cross_csv: Path | None, aggregato
         print(f"No database at {db_path}", file=sys.stderr)
         return 1
 
-    conn = sqlite3.connect(f"file:{db_path.resolve()}?mode=ro", uri=True)   # read-only: never touch the input
-    analysis = analyze_icac_task_forces(conn, include_agencies=include_agencies)
-    conn.close()
+    with closing(
+        sqlite3.connect(f"{db_path.resolve().as_uri()}?mode=ro", uri=True)
+    ) as conn:   # read-only: never touch the input
+        analysis = analyze_icac_task_forces(conn, include_agencies=include_agencies)
 
     n_rows = analysis["total_cases"]
     GEOGRAPHIC = GEOGRAPHIC_TF_LABELS
