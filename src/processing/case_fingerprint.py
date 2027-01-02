@@ -72,7 +72,7 @@ def normalize_case_text(text: str) -> str:
     removes only cosmetic differences: line wraps, quote and dash glyphs,
     and header lines the extractor sometimes drops.
     """
-    if not text:
+    if not isinstance(text, str) or not text:
         return ""
     from caselinker.processing.batching import clean_artifacts_from_text
 
@@ -129,8 +129,9 @@ class FingerprintIndex:
 
     def next_free(self, provisional_id: str) -> str:
         """Smallest unused ``{prefix}_{ordinal}`` for the provisional id's prefix."""
-        match = _ORDINAL.match(provisional_id or "")
-        prefix = match.group("prefix") if match else (provisional_id or "case")
+        raw_id = provisional_id if isinstance(provisional_id, str) else ""
+        match = _ORDINAL.match(raw_id)
+        prefix = match.group("prefix") if match else (raw_id or "case")
         number = self._first_maybe_free.get(prefix, 1)
         while f"{prefix}_{number:03d}" in self.used:
             number += 1
@@ -164,7 +165,8 @@ def assign_content_locked_ids(
     duplicates: List[Dict[str, Any]] = []
     for case in cases:
         payload = dict(case)
-        text = payload.get("case_text") or ""
+        raw_text = payload.get("case_text")
+        text = raw_text if isinstance(raw_text, str) else ""
         source_file = str(payload.get("source_file") or "")
         digest = fingerprint_case_text(text)
         payload["fingerprint"] = digest
