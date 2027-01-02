@@ -165,6 +165,8 @@ def configure_mcp_deployment() -> TransportSecuritySettings | None:
             parsed = urlparse(base)
             host = parsed.hostname
             if host:
+                if ":" in host:
+                    host = f"[{host}]"
                 allowed_hosts = [host, f"{host}:*"]
                 if not allowed_origins:
                     scheme = parsed.scheme or "https"
