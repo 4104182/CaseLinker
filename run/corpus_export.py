@@ -8,11 +8,13 @@ the database; tables are not loaded into a dict and then serialized.
 from __future__ import annotations
 
 import json
+import math
 import queue
 import sqlite3
 import threading
 from datetime import date, datetime
 from decimal import Decimal
+from pathlib import Path
 from typing import Any, Iterator
 
 CORPUS_TABLES = (
@@ -41,16 +43,21 @@ _PAGE = 200
 
 
 def _jsonable(value: Any) -> Any:
-    if value is None or isinstance(value, (str, int, float, bool)):
+    if value is None or isinstance(value, (str, int, bool)):
         return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
     if isinstance(value, datetime):
         return value.isoformat()
     if isinstance(value, date):
         return value.isoformat()
     if isinstance(value, Decimal):
+        if not value.is_finite():
+            return None
         if value == value.to_integral_value():
             return int(value)
-        return float(value)
+        fval = float(value)
+        return fval if math.isfinite(fval) else None
     if isinstance(value, (bytes, bytearray, memoryview)):
         return bytes(value).decode("utf-8", errors="replace")
     return str(value)
@@ -65,7 +72,12 @@ def _quote(name: str) -> str:
 def _open(storage: Any):
     db_path = getattr(storage, "db_path", None)
     if db_path:
-        conn = sqlite3.connect(db_path, check_same_thread=False)
+        path = Path(db_path).resolve()
+        conn = sqlite3.connect(
+            f"{path.as_uri()}?mode=ro",
+            uri=True,
+            check_same_thread=False,
+        )
         return conn, "sqlite", conn.close
 
     from caselinker.storage.storage_postgres import get_connection, return_connection
@@ -186,7 +198,12 @@ def iter_corpus_json(storage: Any) -> Iterator[bytes]:
         except BaseException as exc:
             error.append(exc)
         finally:
-            chunks.put(None)
+            while not stop.is_set():
+                try:
+                    chunks.put(None, timeout=0.2)
+                    break
+                except queue.Full:
+                    continue
 
     thread = threading.Thread(target=produce, name="corpus-export", daemon=True)
     thread.start()
