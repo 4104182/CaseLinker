@@ -24,6 +24,7 @@ import os
 import random
 import sqlite3
 import sys
+from contextlib import closing
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -118,7 +119,8 @@ def main() -> int:
     ap.add_argument("--workers", type=int, default=8)
     args = ap.parse_args()
 
-    ids = [r[0] for r in sqlite3.connect(str(_db())).execute("select id from cases order by id")]
+    with closing(sqlite3.connect(f"{_db().resolve().as_uri()}?mode=ro", uri=True)) as conn:
+        ids = [r[0] for r in conn.execute("select id from cases order by id")]
     if args.check == "shacl":
         random.seed(args.seed)
         ids = random.sample(ids, args.sample)
