@@ -308,7 +308,12 @@ class NERExtractor:
         else:
             raise ValueError(f"Unknown backend: {backend}. Use 'stanza', 'transformers', or 'spacy'")
 
-        self._stanza_batch_size = int(os.environ.get("STANZA_NER_BATCH_SIZE", "128"))
+        raw_batch_size = os.environ.get("STANZA_NER_BATCH_SIZE", "").strip()
+        try:
+            batch_size = int(raw_batch_size) if raw_batch_size else 128
+        except ValueError:
+            batch_size = 128
+        self._stanza_batch_size = batch_size if batch_size >= 1 else 128
         # Bulk is the default. Set STANZA_NER_BATCH=0 to force serial.
         self._stanza_use_bulk = os.environ.get("STANZA_NER_BATCH", "1").lower() not in (
             "0",
