@@ -249,6 +249,9 @@ def _review(args) -> int:
     ).rstrip("/")
     headers = {"X-Proposals-Token": token}
     corpus = os.environ.get("CASELINKER_CORPUS_DB", "").strip() or None
+    if args.approve is not None and args.reject is not None:
+        print("Pass --approve or --reject, not both.", file=sys.stderr)
+        return 1
     if args.approve is None and args.reject is None:
         response = httpx.get(endpoint, headers=headers, timeout=30)
         print(response.status_code)
@@ -279,7 +282,10 @@ def _review(args) -> int:
     outcome = verify(attestation, corpus_db=corpus)
     print(outcome)
     if args.reject is not None or outcome != "verified":
-        httpx.post(f"{endpoint}/{proposal_id}/decision", headers=headers, json={"decision": "reject"}, timeout=30)
+        decision_resp = httpx.post(f"{endpoint}/{proposal_id}/decision", headers=headers, json={"decision": "reject"}, timeout=30)
+        if decision_resp.status_code >= 300:
+            print(decision_resp.status_code, file=sys.stderr)
+            return 1
         return 0 if args.reject is not None else 1
     rebuilt = rebuild(attestation.subject, corpus_db=corpus)
     if not isinstance(rebuilt, Attestation):
@@ -298,7 +304,10 @@ def _review(args) -> int:
     (out / f"{case['id']}.ttl").write_text(turtle, encoding="utf-8")
     shown = summary_of(verdict)
     print(shown["domain"], shown["agency"], shown["node_count"])
-    httpx.post(f"{endpoint}/{proposal_id}/decision", headers=headers, json={"decision": "approve"}, timeout=30)
+    decision_resp = httpx.post(f"{endpoint}/{proposal_id}/decision", headers=headers, json={"decision": "approve"}, timeout=30)
+    if decision_resp.status_code >= 300:
+        print(decision_resp.status_code, file=sys.stderr)
+        return 1
     return 0
 
 
