@@ -82,11 +82,19 @@ def write_case_fingerprint(cursor: Any, case: Dict[str, Any], dialect: str = "sq
     """Upsert the fingerprint of the text about to be stored. Does not touch the case id."""
     case_id = str(case.get("id") or case.get("case_id") or "").strip()
     text = case_text_from_case(case)
-    digest = case.get("fingerprint") or (fingerprint_case_text(text) if text.strip() else "")
+    raw_fp = case.get("fingerprint")
+    digest = raw_fp.strip() if isinstance(raw_fp, str) and raw_fp.strip() else (
+        fingerprint_case_text(text) if text.strip() else ""
+    )
     if not case_id or not digest:
         return
     ph = _ph(dialect)
-    version = case.get("normalization_version") or NORMALIZATION_VERSION
+    raw_version = case.get("normalization_version")
+    version = (
+        raw_version.strip()
+        if isinstance(raw_version, str) and raw_version.strip()
+        else NORMALIZATION_VERSION
+    )
     if dialect == "sqlite":
         cursor.execute(
             f"""
@@ -175,7 +183,8 @@ def report_fingerprints(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
     """``rows`` are ``id``, ``source``, ``case_text``. No writes."""
     groups: Dict[str, List[Dict[str, Any]]] = {}
     for row in rows:
-        text = row.get("case_text") or ""
+        raw_text = row.get("case_text")
+        text = raw_text if isinstance(raw_text, str) else ""
         digest = fingerprint_case_text(text)
         groups.setdefault(digest, []).append({
             "id": row.get("id") or "",
