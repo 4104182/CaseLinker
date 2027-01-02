@@ -420,6 +420,8 @@ def _charged_surnames(text: str) -> Set[str]:
 
 def _antecedent_is_perp(text: str, pos: int, charged: Set[str], reach: int = 320) -> bool:
     """Is the nearest preceding person the charged one (not an official, witness or victim)?"""
+    if not isinstance(text, str) or pos < 0 or pos > len(text):
+        return False
     window = text[max(0, pos - reach) : pos]
     refs: List[Tuple[int, bool]] = []
     for name in charged:
@@ -451,6 +453,8 @@ _LEAD_WORDS = frozenset({
 
 
 def _mostly_male(text: str) -> bool:
+    if not isinstance(text, str):
+        return False
     male = len(re.findall(r"\b(?:he|his|him)\b", text, re.I))
     female = len(re.findall(r"\b(?:she|her|hers)\b", text, re.I))
     return male > 2 * female
@@ -525,6 +529,8 @@ def _said_speaker_ok(text: str, said_pos: int, inner_pronoun: str, charged: Set[
 
 
 def _classify_themes(quote: str) -> List[str]:
+    if not isinstance(quote, str):
+        return ["other"]
     themes = [name for name, pat in _THEME_RES if pat.search(quote)]
     return themes or ["other"]
 
