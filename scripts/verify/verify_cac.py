@@ -497,7 +497,7 @@ def main() -> int:
             print(f"Database not found: {db_path}", file=sys.stderr)
             return 2
 
-        conn = sqlite3.connect(str(db_path))
+        conn = sqlite3.connect(f"{db_path.as_uri()}?mode=ro", uri=True)
         try:
             cases = load_cases(conn)
         finally:
