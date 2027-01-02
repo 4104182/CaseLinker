@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from typing import Any, Dict, Iterable, List, Sequence, Tuple
 
 from caselinker.processing.court.case import states
@@ -72,7 +73,15 @@ def _filled(press: Dict[str, Any], court: Sequence[Dict[str, Any]]) -> Dict[str,
         if any(values[1:]):
             case[name] = list(dict.fromkeys(value for some in values for value in some))
     if case.get("victim_count") is None:
-        case["victim_count"] = max((c["victim_count"] for c in court if c.get("victim_count")), default=None)
+        case["victim_count"] = max(
+            (
+                v
+                for c in court
+                for v in (c.get("victim_count"),)
+                if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v > 0
+            ),
+            default=None,
+        )
     # A release about a co-defendant shares the case and not the outcome: the judgment sentences someone else.
     own = [c for c in court if {"case_id": press["id"], "method": "codefendant"} not in c["linked_cases"]]
     case["prosecution_outcome"] = _outcome([c.get("prosecution_outcome") or {} for c in (press, *own)], press["id"])
@@ -82,16 +91,17 @@ def _filled(press: Dict[str, Any], court: Sequence[Dict[str, Any]]) -> Dict[str,
 
 def _outcome(outcomes: Sequence[Dict[str, Any]], case_id: str) -> Dict[str, Any]:
     """Every charge and sentence once, and the furthest stage either document reports."""
-    if not any(outcomes):
+    valid_outcomes = [o for o in outcomes if isinstance(o, dict) and o]
+    if not valid_outcomes:
         return {}
     charges: Dict[str, Any] = {}
     sentences: Dict[str, None] = {}
-    for outcome in outcomes:
+    for outcome in valid_outcomes:
         for charge in _as_list(outcome.get("charges")):
             charges.setdefault(str(charge.get("charge") if isinstance(charge, dict) else charge).casefold(), charge)
         sentences.update(dict.fromkeys(map(str, _as_list(outcome.get("sentences")))))
     return {
-        **outcomes[0], "case_id": case_id, "status": max((_stage(o) for o in outcomes), default=(0, None), key=lambda s: s[0])[1],
+        **valid_outcomes[0], "case_id": case_id, "status": max((_stage(o) for o in valid_outcomes), default=(0, None), key=lambda s: s[0])[1],
         "charges": json.dumps(list(charges.values()), allow_nan=False), "sentences": json.dumps(list(sentences), allow_nan=False),
     }
 
