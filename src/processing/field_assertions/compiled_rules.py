@@ -81,7 +81,13 @@ def validate_proposal(
         cre = re.compile(regex, re.IGNORECASE)
     except re.error as exc:
         return f"regex does not compile: {exc}"
-    group = int(proposal.get("group") or 1)
+    raw_group = proposal.get("group")
+    if raw_group is None:
+        group = 1
+    elif isinstance(raw_group, bool) or not isinstance(raw_group, int) or raw_group < 1:
+        return "group must be a positive integer"
+    else:
+        group = raw_group
     if cre.groups < group:
         return "regex needs a capture group around the value"
     field = proposal.get("field")
