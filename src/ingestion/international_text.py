@@ -90,14 +90,17 @@ def normalize_international_text(
         body.clear()
         out.append(_translate_block(block, fn))
 
+    in_source_url = False
     for line in lines:
         stripped = line.strip()
-        if _KEEP_LINE.match(line.rstrip("\r\n")) or (
-            stripped and " " not in stripped and _URL_FRAGMENT.match(stripped)
-        ):
+        if _KEEP_LINE.match(line.rstrip("\r\n")):
             flush()
             out.append(line)
+            in_source_url = stripped.startswith("Source:")
+        elif in_source_url and stripped and " " not in stripped and _URL_FRAGMENT.match(stripped):
+            out.append(line)
         else:
+            in_source_url = False
             body.append(line)
     flush()
     return "".join(out)
