@@ -22,6 +22,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import math
 import os
 import sys
 from pathlib import Path
@@ -40,16 +41,29 @@ _SKIP_KEYS = frozenset({"created_at", "updated_at", "raw_data", "case_text", "as
 _MAX_ERRORS = 20
 
 
+def _sanitize_json(value: Any) -> Any:
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, dict):
+        return {k: _sanitize_json(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_sanitize_json(v) for v in value]
+    if isinstance(value, tuple):
+        return [_sanitize_json(v) for v in value]
+    return value
+
+
 def _load(name: str, path: Path):
     spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Cannot load module from {path}")
     mod = importlib.util.module_from_spec(spec)
-    assert spec.loader
     spec.loader.exec_module(mod)
     return mod
 
 
 def _digest(value: Any) -> str:
-    blob = json.dumps(value, sort_keys=True, ensure_ascii=False, default=str, allow_nan=False)
+    blob = json.dumps(_sanitize_json(value), sort_keys=True, ensure_ascii=False, default=str, allow_nan=False)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
 
 
@@ -151,7 +165,7 @@ def _replay(root: Path, payload: Dict) -> Dict:
             "case_id": doc["case_id"],
             "columns": {k: _digest(v) for k, v in case.items() if k not in _SKIP_KEYS},
             # Values only when asked: the parent asks again for the few cases that moved.
-            **({"values": {k: json.dumps(v, sort_keys=True, ensure_ascii=False, default=str, allow_nan=False)
+            **({"values": {k: json.dumps(_sanitize_json(v), sort_keys=True, ensure_ascii=False, default=str, allow_nan=False)
                            for k, v in case.items() if k not in _SKIP_KEYS}} if payload.get("values") else {}),
             "assertions": sorted(
                 [a["field"], a["method"], str(a.get("role")), a.get("span_start"), a.get("span_end")]
@@ -163,14 +177,14 @@ def _replay(root: Path, payload: Dict) -> Dict:
 
 
 def main() -> int:
-    wire = os.fdopen(os.dup(1), "w", encoding="utf-8")
-    os.dup2(2, 1)  # anything the proposal or the pipeline prints goes to stderr, never into the result
-    sys.stdout = sys.stderr
-    payload = json.load(sys.stdin, parse_constant=_reject_json_constant)
-    root = Path(payload["root"])
-    run = {"rule": _rule_candidates, "extension": _extension_candidates, "replay": _replay}[payload["mode"]]
-    json.dump(run(root, payload), wire, ensure_ascii=False, default=str, allow_nan=False)
-    wire.flush()
+    with os.fdopen(os.dup(1), "w", encoding="utf-8") as wire:
+        os.dup2(2, 1)  # anything the proposal or the pipeline prints goes to stderr, never into the result
+        sys.stdout = sys.stderr
+        payload = json.load(sys.stdin, parse_constant=_reject_json_constant)
+        root = Path(payload["root"])
+        run = {"rule": _rule_candidates, "extension": _extension_candidates, "replay": _replay}[payload["mode"]]
+        json.dump(_sanitize_json(run(root, payload)), wire, ensure_ascii=False, default=str, allow_nan=False)
+        wire.flush()
     return 0
 
 
