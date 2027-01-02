@@ -471,9 +471,10 @@ def _corpus_summary() -> Dict[str, Any]:
         con = _connect()
     except FileNotFoundError as exc:
         return {"available": False, "reason": str(exc)}
-    import caselinker.storage.assertion_store as assertion_store
 
     with closing(con):
+        import caselinker.storage.assertion_store as assertion_store
+
         cur = con.cursor()
         cases, sources = cur.execute("SELECT COUNT(*), COUNT(DISTINCT source) FROM cases").fetchone()
         review = cur.execute(
