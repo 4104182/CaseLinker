@@ -7,6 +7,7 @@ Automated analysis with case grouping, triage, and insights.
 
 from typing import List, Dict, Any, Tuple, Optional
 import json
+import math
 import re
 from collections import Counter, defaultdict
 from datetime import datetime
@@ -556,14 +557,15 @@ def _feat_similarity(f1: Dict[str, Any], f2: Dict[str, Any]) -> float:
             demo_sim += overlap / max(r1, r2)
             demo_count += 1
     vc1, vc2 = f1["victim_count"], f2["victim_count"]
-    if vc1 is not None and vc2 is not None:
+    if vc1 is not None and vc2 is not None and not isinstance(vc1, bool) and not isinstance(vc2, bool):
         try:
             vc1f, vc2f = float(vc1), float(vc2)
-            if vc1f == vc2f:
-                demo_sim += 1.0
-            elif max(vc1f, vc2f) > 0:
-                demo_sim += min(vc1f, vc2f) / max(vc1f, vc2f)
-            demo_count += 1
+            if math.isfinite(vc1f) and math.isfinite(vc2f) and vc1f >= 0 and vc2f >= 0:
+                if vc1f == vc2f:
+                    demo_sim += 1.0
+                elif max(vc1f, vc2f) > 0:
+                    demo_sim += min(vc1f, vc2f) / max(vc1f, vc2f)
+                demo_count += 1
         except (TypeError, ValueError):
             pass
     if f1["pa_set"] and f2["pa_set"]:
