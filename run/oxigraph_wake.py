@@ -21,6 +21,7 @@ before treating an empty binding list as a real answer.
 
 from __future__ import annotations
 
+import math
 import os
 from typing import Any, Awaitable, Callable, Optional
 
@@ -28,8 +29,34 @@ WAKE_STATUS = "waking"
 WAKE_REASON = "oxigraph_cold_start"
 WAKE_MESSAGE = "Graph store is waking up. Try again shortly."
 WAKE_HTTP_STATUS = frozenset({502, 503, 504})
-WAKE_RETRY_S = float(os.environ.get("OXIGRAPH_WAKE_RETRY_S", "2.5"))
-WAKE_RETRY_AFTER_S = int(os.environ.get("OXIGRAPH_WAKE_RETRY_AFTER_S", "5"))
+
+
+def _parse_pos_float(raw: str | None, default: float) -> float:
+    if raw is None:
+        return default
+    try:
+        val = float(raw)
+    except ValueError:
+        return default
+    if not math.isfinite(val) or val <= 0:
+        return default
+    return val
+
+
+def _parse_pos_int(raw: str | None, default: int) -> int:
+    if raw is None:
+        return default
+    try:
+        val = int(raw)
+    except ValueError:
+        return default
+    if val <= 0:
+        return default
+    return val
+
+
+WAKE_RETRY_S = _parse_pos_float(os.environ.get("OXIGRAPH_WAKE_RETRY_S"), 2.5)
+WAKE_RETRY_AFTER_S = _parse_pos_int(os.environ.get("OXIGRAPH_WAKE_RETRY_AFTER_S"), 5)
 
 
 def waking_envelope() -> dict[str, Any]:
@@ -175,6 +202,10 @@ async def warm_until_ready(
     """
     import time
 
+    if not math.isfinite(gap_s) or gap_s <= 0:
+        gap_s = WAKE_RETRY_S
+    if not math.isfinite(budget_s) or budget_s < 0:
+        budget_s = 0.0
     now = clock or time.monotonic
     start = now()
     attempts = 0
