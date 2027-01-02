@@ -121,11 +121,10 @@ def _load_verify_cac():
 
 
 def _normalize_url(url: str) -> str:
-    u = (url or "").strip().rstrip("/").lower()
+    u = (url or "").strip().lower()
     u = re.sub(r"^https?://(?:www\.)?", "https://www.", u)
-    u = re.sub(r"\?.*$", "", u)
-    u = re.sub(r"#.*$", "", u)
-    return u
+    u = re.sub(r"[?#].*$", "", u)
+    return u.rstrip("/")
 
 
 _URL_RE = re.compile(r"https?://[^\s<>\"']+", re.I)
