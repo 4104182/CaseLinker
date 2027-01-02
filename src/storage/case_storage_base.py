@@ -623,7 +623,7 @@ class CaseStorageBase:
                 stored = case["prosecution_outcomes"][0]
                 case["prosecution_outcome"] = {
                     "booking_status": stored.get("status"),
-                    "charges": json.loads(stored["charges"], parse_constant=_reject_json_constant) if stored.get("charges") else [],
+                    "charges": _parsed(stored.get("charges"), list),
                     "jail": None,
                     "sentences": _parsed(stored.get("sentences"), list),
                 }
