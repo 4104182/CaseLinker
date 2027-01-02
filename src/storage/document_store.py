@@ -121,7 +121,13 @@ def count_filing_wording(cursor: Any) -> Dict[str, Any]:
     said = {name: {"documents": 0, "mentions": 0} for name in WORDINGS}
     cursor.execute("SELECT extracted_features FROM document_cases")
     for row in _rows(cursor):
-        for name, times in (json.loads(row["extracted_features"] or "{}", parse_constant=_reject_json_constant).get("wording") or {}).items():
+        features = json.loads(row["extracted_features"] or "{}", parse_constant=_reject_json_constant)
+        wording_map = features.get("wording") if isinstance(features, dict) else None
+        if not isinstance(wording_map, dict):
+            continue
+        for name, times in wording_map.items():
+            if name not in said or not isinstance(times, dict):
+                continue
             said[name]["documents"] += times["filings"]
             said[name]["mentions"] += times["mentions"]
     cursor.execute("SELECT COUNT(*) AS n FROM document_filings")
@@ -142,8 +148,11 @@ def iter_releases(cursor: Any, dialect: str) -> Iterator[Tuple[str, str, Dict[st
         )
         rows = _rows(cursor)
         for row in rows:
-            features, raw = json.loads(row["extracted_features"] or "{}", parse_constant=_reject_json_constant), json.loads(row["raw_data"] or "{}", parse_constant=_reject_json_constant)
-            yield row["id"], row["source_url"] or "", features, (raw or {}).get("case_text") or ""
+            features = json.loads(row["extracted_features"] or "{}", parse_constant=_reject_json_constant)
+            raw = json.loads(row["raw_data"] or "{}", parse_constant=_reject_json_constant)
+            features_dict = features if isinstance(features, dict) else {}
+            case_text = raw.get("case_text") or "" if isinstance(raw, dict) else ""
+            yield row["id"], row["source_url"] or "", features_dict, case_text
         if len(rows) < _PAGE:
             return
         last = rows[-1]["id"]
