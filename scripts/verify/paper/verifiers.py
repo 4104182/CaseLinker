@@ -46,12 +46,12 @@ class VerifyContext:
 
     def db(self) -> sqlite3.Connection:
         if "conn" not in self.cache:
-            self.cache["conn"] = sqlite3.connect(str(self.db_path))
+            self.cache["conn"] = sqlite3.connect(f"{self.db_path.resolve().as_uri()}?mode=ro", uri=True)
         return self.cache["conn"]
 
 
 def _close_ctx(ctx: VerifyContext) -> None:
-    conn = ctx.cache.get("conn")
+    conn = ctx.cache.pop("conn", None)
     if conn:
         conn.close()
 
