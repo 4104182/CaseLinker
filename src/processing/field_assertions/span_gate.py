@@ -519,8 +519,10 @@ def duration_months(match: re.Match) -> Optional[float]:
 
 
 def money_value(token: str) -> Optional[float]:
-    s = normalize_surface(token).lower().replace(" ", "")
-    m = re.match(r"\$([\d,]+(?:\.\d{1,2})?)", s)
+    if not isinstance(token, str):
+        return None
+    s = re.sub(r"\s+", "", normalize_surface(token).lower())
+    m = re.match(r"\$(\d(?:[\d,]*\d)?(?:\.\d{1,2})?)(?!\d|\.)", s)
     if not m:
         return None
     try:
