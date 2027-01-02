@@ -44,6 +44,10 @@ def check(sql: str) -> None:
     tokens = [t if t.startswith("'") else t.lower() for t in _TOKEN.findall(sql)]
     if "\\" in sql or any(t in ("'", '"', "$", "`", "[", "{") for t in tokens):
         raise ValueError("Write names without quotes and text without backslashes")
+    if any(t == ";" for t in tokens[:-1]):
+        raise ValueError("Only one SELECT statement is allowed")
+    if any((tokens[i], tokens[i + 1]) in (("-", "-"), ("/", "*"), ("*", "/")) for i in range(len(tokens) - 1)):
+        raise ValueError("SQL comments are not allowed")
     clause: List[str] = []  # the clause each token is in
     placed: Set[int] = set()  # where a table, its alias or a new column name is introduced
     rows: Set[str] = set(TABLES)  # names that stand for a whole row
@@ -58,8 +62,9 @@ def check(sql: str) -> None:
                 raise ValueError("FROM takes table names only; a subquery can go in WHERE")
             frames.append((now, after == "select"))
         elif token == ")":
-            if len(frames) > 1:
-                frames.pop()
+            if len(frames) <= 1:
+                raise ValueError("Unbalanced parentheses")
+            frames.pop()
             now = frames[-1][0]
         elif token in CLAUSES and (query or (now in ("from", "on") and token in ("join", "on"))):
             now = "from" if token == "join" else token
@@ -79,6 +84,8 @@ def check(sql: str) -> None:
             given.add(token)
             placed.add(at)
         clause.append(now)
+    if len(frames) != 1:
+        raise ValueError("Unbalanced parentheses")
     if count > MAX_TABLES:
         raise ValueError(f"A query can read at most {MAX_TABLES} tables")
     for at, token in enumerate(tokens):
