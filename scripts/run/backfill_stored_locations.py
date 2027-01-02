@@ -19,6 +19,7 @@ import shutil
 import sqlite3
 import sys
 from collections import Counter
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 
@@ -110,48 +111,48 @@ def _locations_of(features: dict) -> list:
 
 def apply_backfill(dest: Path) -> dict:
     """Rewrite ``extracted_features.locations`` in ``dest``. Returns the report."""
-    conn = sqlite3.connect(dest)
-    conn.row_factory = sqlite3.Row
-    rows = conn.execute("SELECT id, raw_data, extracted_features FROM cases").fetchall()
-    changed_cases = []
-    slug_changes = Counter()
-    bare_before = Counter()
-    bare_after = Counter()
-    now = datetime.now().isoformat()
-    for row in rows:
-        try:
-            features = json.loads(row["extracted_features"] or "{}", parse_constant=_reject_json_constant)
-        except (json.JSONDecodeError, ValueError):
-            continue
-        if not isinstance(features, dict):
-            continue
-        try:
-            text = json.loads(row["raw_data"] or "{}", parse_constant=_reject_json_constant).get("case_text") or ""
-        except (json.JSONDecodeError, ValueError):
-            text = ""
-        before = _locations_of(features)
-        after = rederive_locations(text, before)
-        old_slugs = [_slug(str(item)) for item in before if str(item).strip()]
-        new_slugs = [_slug(str(item)) for item in after if str(item).strip()]
-        for slug in old_slugs:
-            if _BARE_DISTRICT.match(slug):
-                bare_before[slug] += 1
-        for slug in new_slugs:
-            if _BARE_DISTRICT.match(slug):
-                bare_after[slug] += 1
-        if before == after:
-            continue
-        features["locations"] = after
-        conn.execute(
-            "UPDATE cases SET extracted_features = ?, updated_at = ? WHERE id = ?",
-            (json.dumps(features, ensure_ascii=False, allow_nan=False), now, row["id"]),
-        )
-        changed_cases.append(row["id"])
-        for old, new in zip(old_slugs, new_slugs):
-            if old != new:
-                slug_changes[f"{old} -> {new}"] += 1
-    conn.commit()
-    conn.close()
+    with closing(sqlite3.connect(dest)) as conn:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute("SELECT id, raw_data, extracted_features FROM cases").fetchall()
+        changed_cases = []
+        slug_changes = Counter()
+        bare_before = Counter()
+        bare_after = Counter()
+        now = datetime.now().isoformat()
+        for row in rows:
+            try:
+                features = json.loads(row["extracted_features"] or "{}", parse_constant=_reject_json_constant)
+            except (json.JSONDecodeError, ValueError):
+                continue
+            if not isinstance(features, dict):
+                continue
+            try:
+                raw_obj = json.loads(row["raw_data"] or "{}", parse_constant=_reject_json_constant)
+                text = raw_obj.get("case_text") or "" if isinstance(raw_obj, dict) else ""
+            except (json.JSONDecodeError, ValueError):
+                text = ""
+            before = _locations_of(features)
+            after = rederive_locations(text, before)
+            old_slugs = [_slug(str(item)) for item in before if str(item).strip()]
+            new_slugs = [_slug(str(item)) for item in after if str(item).strip()]
+            for slug in old_slugs:
+                if _BARE_DISTRICT.match(slug):
+                    bare_before[slug] += 1
+            for slug in new_slugs:
+                if _BARE_DISTRICT.match(slug):
+                    bare_after[slug] += 1
+            if before == after:
+                continue
+            features["locations"] = after
+            conn.execute(
+                "UPDATE cases SET extracted_features = ?, updated_at = ? WHERE id = ?",
+                (json.dumps(features, ensure_ascii=False, allow_nan=False), now, row["id"]),
+            )
+            changed_cases.append(row["id"])
+            for old, new in zip(old_slugs, new_slugs):
+                if old != new:
+                    slug_changes[f"{old} -> {new}"] += 1
+        conn.commit()
     return {
         "cases": len(rows),
         "changed_cases": changed_cases,
