@@ -61,8 +61,9 @@ def payload_matches_corpus(payload: Any, ids: Iterable[str], linked: Iterable[st
         member_ids = set(members)
         if not member_ids <= current:
             return False
-        size = group.get("size") if isinstance(group.get("size"), int) else group.get("n")
-        if isinstance(size, int) and size == len(current) and member_ids != current:
+        raw_size = group.get("size")
+        size = raw_size if type(raw_size) is int else group.get("n")
+        if type(size) is int and size == len(current) and member_ids != current:
             return False
     return True
 
