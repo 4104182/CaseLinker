@@ -645,14 +645,20 @@ class MergeProcessing:
 
     def _dedupe_agency_fragments(self, agencies: List[str]) -> List[str]:
         """Drop NER split fragments and bare state-name agency labels."""
+        if not agencies:
+            return []
+        normalized = [
+            str(agency).strip()
+            for agency in agencies
+            if agency and str(agency).strip()
+        ]
+        if not normalized:
+            return []
         cleaned: List[str] = []
         seen: set = set()
-        upper_blob = ' | '.join(agencies).lower()
+        upper_blob = ' | '.join(normalized).lower()
 
-        for agency in agencies:
-            if not agency or not str(agency).strip():
-                continue
-            label = str(agency).strip()
+        for label in normalized:
             low = label.lower()
 
             if low in self._BARE_STATE_AGENCY_NAMES:
