@@ -171,10 +171,14 @@ def _query_level_values_index(text: str) -> Optional[int]:
                 i += 1
             continue
         if ch == "<":
-            i += 1
-            while i < n and text[i] != ">":
+            # In SPARQL 1.1, IRIs never contain whitespace; otherwise `<` is a comparison operator.
+            j = i + 1
+            while j < n and text[j] not in "> \t\r\n":
+                j += 1
+            if j < n and text[j] == ">":
+                i = j + 1
+            else:
                 i += 1
-            i += 1
             continue
         if ch in "'\"":
             quote = ch
@@ -183,12 +187,12 @@ def _query_level_values_index(text: str) -> Optional[int]:
             i += 3 if long_q else 1
             closer = quote * 3 if long_q else quote
             while i < n:
+                if text[i] == "\\":
+                    i += 2
+                    continue
                 if text.startswith(closer, i):
                     i += len(closer)
                     break
-                if text[i] == "\\" and not long_q:
-                    i += 2
-                    continue
                 i += 1
             continue
         if ch == "{":
