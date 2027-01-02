@@ -602,7 +602,7 @@ def evaluate_ag_label(
     has_neutral = False
 
     for start, end, snippet in anchors:
-        tpl = _boilerplate_template_id(text, start, end)
+        tpl = _boilerplate_template_id(text, start, end, source=source)
         if not tpl and _AG_GRANT_DOJ_RE.search(
             text[max(0, start - 80) : min(len(text), end + 200)]
         ):
