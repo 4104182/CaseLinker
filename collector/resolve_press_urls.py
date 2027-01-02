@@ -221,11 +221,11 @@ def attached_files(record: dict) -> list[str]:
 
 
 def _epoch_to_date(raw: str | int | None) -> date | None:
-    if raw is None or raw == "":
+    if raw is None or raw == "" or isinstance(raw, bool):
         return None
     try:
         return datetime.fromtimestamp(int(raw), tz=timezone.utc).date()
-    except (ValueError, OSError):
+    except (ValueError, TypeError, OverflowError, OSError):
         return None
 
 
