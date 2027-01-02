@@ -26,12 +26,31 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any, Coroutine, TypeVar
 
 
 def _reject_json_constant(value: str) -> None:
     raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+def _write_bytes_safely(dest: Path, data: bytes) -> None:
+    """Atomically write bytes without following a symlink destination."""
+    if dest.is_symlink():
+        raise ValueError(f"Refusing to write through symlink: {dest}")
+    fd, tmp_name = tempfile.mkstemp(prefix=".tmp-", dir=str(dest.parent))
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+        os.replace(tmp_path, dest)
+    except Exception:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
 
 
 
@@ -783,7 +802,16 @@ def download_free_recap(
             "document_id": document_id,
             "bytes": len(content),
         }
-    dest.write_bytes(content)
+    try:
+        _write_bytes_safely(dest, content)
+    except ValueError as exc:
+        return {
+            "error": str(exc),
+            "write": True,
+            "tool_kind": "WRITE",
+            "pacer_purchases": 0,
+            "document_id": document_id,
+        }
     try:
         rel = str(dest.relative_to(_REPO))
     except ValueError:
@@ -860,7 +888,11 @@ def save_free_key_targets(
             errors.append({"entry_number": entry_number, "action": action, "error": "unsafe filename"})
             continue
         dest = dest_dir / name
-        dest.write_bytes(bytes(content))
+        try:
+            _write_bytes_safely(dest, bytes(content))
+        except ValueError as exc:
+            errors.append({"entry_number": entry_number, "action": action, "error": str(exc)})
+            continue
         try:
             rel = str(dest.relative_to(_REPO))
         except ValueError:
