@@ -545,38 +545,43 @@ def main() -> None:
     parser.add_argument("--write-results", type=Path, help="write one JSON object per case")
     args = parser.parse_args()
 
-    baseline = sqlite3.connect(f"file:{BASELINE}?mode=ro", uri=True)
+    baseline = sqlite3.connect(f"{Path(BASELINE).resolve().as_uri()}?mode=ro", uri=True)
     phase3_conn = None
     postgres = None
-    if args.phase3_sqlite:
-        phase3_conn = sqlite3.connect(f"file:{args.phase3_sqlite}?mode=ro", uri=True)
-        by_source = _paired_sqlite(baseline, phase3_conn)
-    else:
-        postgres = psycopg2.connect(database_url())
-        by_source = paired_ids(baseline, postgres)
-    if args.ids:
-        chosen = load_id_file(args.ids)
-        paired = {case_id for ids in by_source.values() for case_id in ids}
-        require_present("paired corpus", chosen, paired)
-    else:
-        if args.exclude:
-            banned = {
-                line.strip() for line in args.exclude.read_text().splitlines()
-                if line.strip() and not line.strip().startswith("#")
-            }
-            by_source = {
-                source: [case_id for case_id in ids if case_id not in banned]
-                for source, ids in by_source.items()
-            }
-            by_source = {source: ids for source, ids in by_source.items() if ids}
-        chosen = sample_ids(by_source, allocate(by_source), seed=args.seed)
-    if phase3_conn is not None:
-        phase3 = fetch_sqlite_cases(phase3_conn, chosen)
-        phase3_conn.close()
-    else:
-        phase3 = fetch_postgres(postgres, chosen)
-        postgres.close()
-    prior = fetch_baseline(baseline, chosen)
+    try:
+        if args.phase3_sqlite:
+            phase3_conn = sqlite3.connect(f"{Path(args.phase3_sqlite).resolve().as_uri()}?mode=ro", uri=True)
+            by_source = _paired_sqlite(baseline, phase3_conn)
+        else:
+            postgres = psycopg2.connect(database_url())
+            by_source = paired_ids(baseline, postgres)
+        if args.ids:
+            chosen = load_id_file(args.ids)
+            paired = {case_id for ids in by_source.values() for case_id in ids}
+            require_present("paired corpus", chosen, paired)
+        else:
+            if args.exclude:
+                banned = {
+                    line.strip() for line in args.exclude.read_text().splitlines()
+                    if line.strip() and not line.strip().startswith("#")
+                }
+                by_source = {
+                    source: [case_id for case_id in ids if case_id not in banned]
+                    for source, ids in by_source.items()
+                }
+                by_source = {source: ids for source, ids in by_source.items() if ids}
+            chosen = sample_ids(by_source, allocate(by_source), seed=args.seed)
+        if phase3_conn is not None:
+            phase3 = fetch_sqlite_cases(phase3_conn, chosen)
+        else:
+            phase3 = fetch_postgres(postgres, chosen)
+        prior = fetch_baseline(baseline, chosen)
+    finally:
+        if phase3_conn is not None:
+            phase3_conn.close()
+        if postgres is not None:
+            postgres.close()
+        baseline.close()
 
     if args.write_ids:
         args.write_ids.write_text("\n".join(chosen) + "\n", encoding="utf-8")
@@ -641,7 +646,6 @@ def main() -> None:
             "\n".join(json.dumps(record, ensure_ascii=False, allow_nan=False) for record in records) + "\n",
             encoding="utf-8",
         )
-    baseline.close()
 
 
 def add(total: dict[str, int], part: dict[str, int]) -> None:
