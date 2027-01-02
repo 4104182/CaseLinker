@@ -227,10 +227,23 @@ def _norm(value: Any) -> str:
 def _spans(final: Dict[str, Any], assertions: Sequence[Dict[str, Any]], role: str) -> List[Dict[str, Any]]:
     """Assertions of ``role`` whose value made it into that final bucket."""
     wanted = {_norm(v) for v in final.get(role) or []}
-    return [
-        a for a in assertions
-        if a.get("role") == role and a.get("span_start") is not None and _norm(a.get("value")) in wanted
-    ]
+    out: List[Dict[str, Any]] = []
+    for a in assertions:
+        if not isinstance(a, dict) or a.get("role") != role:
+            continue
+        start, end = a.get("span_start"), a.get("span_end")
+        if (
+            not isinstance(start, int)
+            or isinstance(start, bool)
+            or not isinstance(end, int)
+            or isinstance(end, bool)
+            or start < 0
+            or end < start
+        ):
+            continue
+        if _norm(a.get("value")) in wanted:
+            out.append(a)
+    return out
 
 
 def _near_imposed(text: str, assertions: Sequence[Dict[str, Any]], rx: re.Pattern) -> bool:
