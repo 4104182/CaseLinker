@@ -70,10 +70,19 @@ class StanzaCache:
                     "SELECT entities_json FROM stanza_cache WHERE cache_key = ?", (self._key(text),)
                 ).fetchone()
                 if row:
-                    found[text] = [
-                        SimpleNamespace(type=kind, start_char=start, end_char=end, text=text[start:end])
-                        for kind, start, end in json.loads(row[0], parse_constant=_reject_json_constant)
-                    ]
+                    raw_entities = json.loads(row[0], parse_constant=_reject_json_constant)
+                    if not isinstance(raw_entities, list):
+                        raise ValueError("entities_json must be a list")
+                    parsed: List[Any] = []
+                    for kind, start, end in raw_entities:
+                        if not isinstance(kind, str) or type(start) is not int or type(end) is not int:
+                            raise ValueError("invalid entity entry types")
+                        if not (0 <= start <= end <= len(text)):
+                            raise ValueError("entity offsets out of bounds")
+                        parsed.append(
+                            SimpleNamespace(type=kind, start_char=start, end_char=end, text=text[start:end])
+                        )
+                    found[text] = parsed
             except sqlite3.Error as exc:
                 self._give_up(exc)
             except (TypeError, ValueError):
