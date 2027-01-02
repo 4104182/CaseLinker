@@ -7,6 +7,7 @@ stops the host. Crawl-delay is the minimum gap between requests to that host.
 
 from __future__ import annotations
 
+import math
 import re
 import time
 from dataclasses import dataclass, field
@@ -208,9 +209,12 @@ def _parse_robots(body: str) -> tuple[tuple[_Rule, ...], float]:
                 star_rules.append(rule)
         elif key == "crawl-delay":
             try:
-                parsed_delay = max(0.0, float(value))
+                raw_delay = float(value)
             except ValueError:
                 continue
+            if not math.isfinite(raw_delay):
+                continue
+            parsed_delay = max(0.0, raw_delay)
             if group_is_self:
                 self_delay = parsed_delay
             if group_is_star or above_groups:
