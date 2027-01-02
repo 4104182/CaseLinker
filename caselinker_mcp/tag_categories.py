@@ -255,9 +255,9 @@ def ingest_unique_tags(payload: dict[str, Any] | None) -> dict[str, str]:
         if not isinstance(values, list):
             continue
         for raw in values:
-            if raw is None:
+            if not isinstance(raw, str):
                 continue
-            key = normalize_tag(str(raw))
+            key = normalize_tag(raw)
             if not key or key in live:
                 continue
             live[key] = category
@@ -278,6 +278,8 @@ def live_tag_categories() -> dict[str, str]:
 
 def infer_tag_category(tag: str, *, live: dict[str, str] | None = None) -> str:
     """Return API category for a tag, or raise UnknownTagError."""
+    if not isinstance(tag, str):
+        raise UnknownTagError([repr(tag)], hint="Tag must be a string.")
     key = normalize_tag(tag)
     if not key:
         raise UnknownTagError([tag], hint="Empty tag.")
@@ -320,6 +322,8 @@ def resolve_tags(
     Raises UnknownTagError if any tag cannot be categorized (fail closed —
     never default unknowns to platforms_used).
     """
+    if isinstance(tags, str):
+        tags = (tags,)
     unknown: list[str] = []
     resolved: list[dict[str, str]] = []
     for raw in tags:
