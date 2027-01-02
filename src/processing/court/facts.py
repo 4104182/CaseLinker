@@ -517,7 +517,7 @@ def read_offense_dates(filing: Dict[str, Any]) -> List[Fact]:
                 dates.append(_iso(second))
                 end += second.end()
             read_to = when.end() + end
-            if any(int(d[:4]) > date.today().year for d in dates) or dates[-1][:7] < dates[0][:7]:
+            if any(int(d[:4]) > date.today().year for d in dates) or dates[-1][:7] < dates[0][:7] or (len(dates[0]) == 10 and len(dates[-1]) == 10 and dates[-1] < dates[0]):
                 continue
             clause = re.split(r"(?<=[a-z\d)])\.\s+(?=[A-Z])", body[when.end() + end : when.end() + end + 330])[0]
             # The charge names the court's district and the defendant. A dated event in the story names neither.
