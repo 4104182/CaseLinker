@@ -138,8 +138,8 @@ def lead_text(body: str) -> str:
     """Drop the standard task-force footer so boilerplate cannot qualify a release."""
     text = body or ""
     match = _FOOTER.search("\n" + text)
-    if match and match.start() > 1:
-        return text[: match.start() - 1]
+    if match:
+        return text[: max(0, match.start() - 1)]
     return text
 
 
@@ -157,13 +157,13 @@ def classify_release(title: str, body: str) -> str:
     if not _about_children(blob) or not _CASE.search(blob):
         return "skip"
     head = f"{title}\n{lead[:500]}"
-    multi = _MULTI.search(head)
-    word_multi = _WORD_MULTI.search(head)
-    arrest_count = re.search(r"\b(\d{1,3})\s+arrests?\b", f"{title}\n{lead[:300]}", re.I)
     if (
-        (multi and int(multi.group(1)) >= 3)
-        or (word_multi and _WORD_NUM[word_multi.group(1).lower()] >= 3)
-        or (arrest_count and int(arrest_count.group(1)) >= 3)
+        any(int(m.group(1)) >= 3 for m in _MULTI.finditer(head))
+        or any(_WORD_NUM[m.group(1).lower()] >= 3 for m in _WORD_MULTI.finditer(head))
+        or any(
+            int(m.group(1)) >= 3
+            for m in re.finditer(r"\b(\d{1,3})\s+arrests?\b", f"{title}\n{lead[:300]}", re.I)
+        )
     ):
         return "roundup"
     if re.search(r"\boperation\b", title, re.I) and len(_PERSON_CHARGE.findall(lead)) >= 3:
