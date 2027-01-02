@@ -43,7 +43,7 @@ _HTCB_IN_LABEL_RE = re.compile(r"high\s+tech\s+crime'?s?\s+bureau", re.IGNORECAS
 _SVP_IN_LABEL_RE = re.compile(r"sexually\s+violent\s+persons\s+bureau", re.IGNORECASE)
 
 _TIER_C_CEOS_DEDUP = re.compile(
-    r"^justice department{_APOS}s child exploitation and obscenity section$",
+    rf"^justice department{_APOS}s child exploitation and obscenity section$",
     re.IGNORECASE,
 )
 
@@ -81,14 +81,14 @@ def _canonicalize_unified_units(s: str, cf: str) -> Optional[str]:
         return IL_SVP
     if "louisiana bureau of investigation" in cf:
         return LA_LBI
-    if re.search(r"murrill{_APOS}s\s+louisiana bureau of investigation", cf):
+    if re.search(rf"murrill{_APOS}s\s+louisiana bureau of investigation", cf):
         return LA_LBI
     if "bureau of criminal investigation" in cf and "texas" not in cf:
         if "illinois" in cf and "high tech" not in cf:
             return None
-        if "ohio" in cf or re.search(r"\byost{_APOS}s\b", cf):
+        if "ohio" in cf or re.search(rf"\byost{_APOS}s\b", cf):
             return OH_BCI
-        if re.search(r"^general{_APOS}s\s+.*bureau of criminal investigation", cf):
+        if re.search(rf"^general{_APOS}s\s+.*bureau of criminal investigation", cf):
             return OH_BCI
     return None
 
