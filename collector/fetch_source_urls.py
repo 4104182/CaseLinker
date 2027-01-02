@@ -465,6 +465,9 @@ def collect_squarespace_general_search_urls(
         except (json.JSONDecodeError, ValueError) as e:
             print(f"  [stop] JSON decode: {e}", file=sys.stderr)
             break
+        if not isinstance(data, dict):
+            print("  [stop] JSON root is not an object", file=sys.stderr)
+            break
         if data.get("serviceError"):
             print("  [stop] serviceError in JSON", file=sys.stderr)
             break
@@ -472,7 +475,7 @@ def collect_squarespace_general_search_urls(
         if not isinstance(items, list):
             items = []
         tc = data.get("totalCount")
-        if isinstance(tc, int):
+        if isinstance(tc, int) and not isinstance(tc, bool):
             last_total = tc
 
         batch_n = 0
