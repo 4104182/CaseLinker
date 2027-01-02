@@ -199,6 +199,8 @@ _REGISTRATION_AS_TERM_RE = re.compile(
 
 def prior_match_excluded(text: str, start: int) -> str:
     """Why a prior-history match at ``start`` is not this defendant's earlier conviction, or ""."""
+    if not isinstance(text, str) or start < 0 or start > len(text):
+        return ""
     before = text[max(0, start - 60): start]
     if PRIOR_CONVICTION_NOT_BEFORE_RE.search(before):
         return "negated_or_hypothetical"
@@ -225,6 +227,9 @@ _NOT_AN_END = re.compile(r"(?:\b[A-Z]|\bU\.S|\bMrs?|\bMs|\bDr|\bJr|\bSr|\bSt|\bN
 
 def _sentence_start(text: str, start: int) -> int:
     """Start of the sentence holding ``start``, within the 400 characters before it."""
+    if not isinstance(text, str) or not text:
+        return 0
+    start = max(0, min(start, len(text)))
     lo = max(0, start - 400)
     ends = [m.end() for m in _SENTENCE_END_RE.finditer(text, lo, start)
             if m.group(0).startswith("\n") or not _NOT_AN_END.search(text[max(lo, m.start() - 4): m.start()])]
