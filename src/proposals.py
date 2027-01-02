@@ -41,22 +41,26 @@ def admin_token() -> str:
 
 
 def _connect(path: str) -> sqlite3.Connection:
-    conn = sqlite3.connect(path)
-    conn.row_factory = sqlite3.Row
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS proposals (
-            id INTEGER PRIMARY KEY,
-            subject TEXT NOT NULL,
-            payload TEXT NOT NULL,
-            status TEXT NOT NULL,
-            created_at TEXT NOT NULL,
-            expires_at TEXT NOT NULL,
-            client_ip TEXT
+    conn = sqlite3.connect(path, timeout=15.0)
+    try:
+        conn.row_factory = sqlite3.Row
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS proposals (
+                id INTEGER PRIMARY KEY,
+                subject TEXT NOT NULL,
+                payload TEXT NOT NULL,
+                status TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                client_ip TEXT
+            )
+            """
         )
-        """
-    )
-    return conn
+        return conn
+    except Exception:
+        conn.close()
+        raise
 
 
 def _now() -> datetime:
@@ -79,7 +83,9 @@ def insert_proposal(payload: dict, client_ip: str) -> int:
         raise RuntimeError("CASELINKER_PROPOSALS_DB is not set")
     conn = _connect(path)
     try:
+        conn.execute("BEGIN IMMEDIATE")
         if pending_count(conn) >= PENDING_CAP:
+            conn.commit()
             raise OverflowError("review queue is full")
         created = _now()
         expires = created + timedelta(days=EXPIRY_DAYS)
@@ -115,7 +121,12 @@ def list_pending() -> list[dict]:
         ).fetchall()
         out = []
         for row in rows:
-            item = json.loads(row["payload"], parse_constant=_reject_json_constant)
+            try:
+                item = json.loads(row["payload"], parse_constant=_reject_json_constant)
+            except (json.JSONDecodeError, TypeError, ValueError):
+                continue
+            if not isinstance(item, dict):
+                continue
             item["id"] = row["id"]
             item["status"] = row["status"]
             item["created_at"] = row["created_at"]
