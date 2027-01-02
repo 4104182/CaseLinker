@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from pathlib import Path
 from typing import List, Optional, Tuple
@@ -15,6 +16,8 @@ CostRow = Tuple[str, str, str, float]
 
 
 def format_row(case_id: str, docket_number: str, action: str, cost: float) -> str:
+    if isinstance(cost, bool) or not math.isfinite(cost) or cost < 0:
+        raise ValueError(f"cost must be a finite non-negative number, got {cost!r}")
     return f"{case_id}, {docket_number}, {action}, {cost:.2f}"
 
 
@@ -45,9 +48,11 @@ def append_cost_rows(rows: List[CostRow], csv_path: Path = DEFAULT_CSV) -> None:
         parts = [p.strip() for p in line.split(",")]
         if len(parts) >= 4:
             try:
-                section_total += float(parts[-1])
+                val = float(parts[-1])
             except ValueError:
-                pass
+                continue
+            if math.isfinite(val):
+                section_total += val
     total_idx = insert_at + len(new_lines)
     lines[total_idx] = re.sub(
         r"(, , TOTAL,)\s*[\d.]+",
@@ -69,7 +74,7 @@ def append_cost_row(
 
 def estimate_pacer_pdf_cost(page_count: Optional[int] = None) -> float:
     """PACER: $0.10/page, cap $3.00 per document (estimate when actual unknown)."""
-    if page_count and page_count > 0:
+    if not isinstance(page_count, bool) and page_count and page_count > 0:
         return min(page_count * 0.10, 3.00)
     return 3.00  # conservative default when pages unknown
 
@@ -80,7 +85,7 @@ def estimate_transcript_pacer_cost(page_count: Optional[int] = None) -> Optional
     Unknown page count returns None. Do not substitute the $3 default:
     transcripts are often longer than 30 pages.
     """
-    if page_count is None:
+    if page_count is None or isinstance(page_count, bool):
         return None
     try:
         pages = int(page_count)
