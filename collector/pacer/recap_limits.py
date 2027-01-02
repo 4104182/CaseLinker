@@ -16,6 +16,7 @@ PDFs come from storage.courtlistener.com, which is not the API: ``acquire_file``
 
 from __future__ import annotations
 
+import math
 import sys
 import threading
 import time
@@ -114,9 +115,14 @@ class RecapLimiter:
 
     def refused(self, retry_after: Any = None) -> None:
         """CourtListener answered 429. Send nothing until the time it names."""
-        try:
-            wait = float(retry_after)
-        except (TypeError, ValueError):
+        if isinstance(retry_after, bool):
+            wait = 60.0
+        else:
+            try:
+                wait = float(retry_after)
+            except (TypeError, ValueError):
+                wait = 60.0
+        if not math.isfinite(wait) or wait < 0:
             wait = 60.0
         with self._lock:
             self._left = 0
