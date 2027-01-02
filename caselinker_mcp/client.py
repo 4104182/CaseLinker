@@ -25,7 +25,7 @@ _request_caselinker_key: ContextVar[str | None] = ContextVar(
 
 def bind_request_caselinker_key(key: str | None) -> Token:
     """Bind per-request CaseLinker-Key from inbound SSE headers (stdio: leave unset)."""
-    normalized = key.strip() if key else None
+    normalized = key.strip() if isinstance(key, str) else None
     return _request_caselinker_key.set(normalized or None)
 
 
@@ -35,7 +35,8 @@ def reset_request_caselinker_key(token: Token) -> None:
 
 def effective_caselinker_key() -> str:
     """Inbound SSE CaseLinker-Key header, else CASELINKER_KEY env."""
-    request_key = (_request_caselinker_key.get() or "").strip()
+    raw_request_key = _request_caselinker_key.get()
+    request_key = raw_request_key.strip() if isinstance(raw_request_key, str) else ""
     if request_key:
         return request_key
     return os.getenv("CASELINKER_KEY", "").strip()
