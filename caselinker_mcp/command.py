@@ -14,8 +14,9 @@ def apply_local_default() -> str:
     client.BASE_URL is read when the module is first imported, so set it again
     here before any request.
     """
-    os.environ.setdefault("CASELINKER_API_URL", LOCAL_API)
-    url = os.environ["CASELINKER_API_URL"].rstrip("/")
+    raw = os.environ.get("CASELINKER_API_URL", "").strip()
+    url = (raw or LOCAL_API).rstrip("/")
+    os.environ["CASELINKER_API_URL"] = url
     import caselinker_mcp.client as client
 
     client.BASE_URL = url
