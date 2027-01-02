@@ -1140,13 +1140,11 @@ def _resolve_doj_archives_batch_year(url: str, dateline_year: str) -> str:
         else _DOJ_ARCHIVES_MAX_PUBLICATION_YEAR
     )
     ds = str(dateline_year).strip() if dateline_year else ""
-    if ds.isdigit() and int(ds) <= cap:
+    if len(ds) == 4 and ds.isascii() and ds.isdigit() and 1990 <= int(ds) <= cap:
         return ds
     url_years = _four_digit_years_in_string_bounded(url or "", 1990, cap)
     if url_years:
         return str(max(url_years))
-    if ds.isdigit():
-        return str(cap)
     return str(cap)
 
 
