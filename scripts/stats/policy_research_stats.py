@@ -20,6 +20,7 @@ import sqlite3
 import statistics
 import sys
 from collections import Counter, defaultdict
+from contextlib import closing
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
@@ -857,21 +858,20 @@ def main() -> int:
     if not path.is_file():
         print(f"Database not found: {path}", file=sys.stderr)
         return 1
-    conn = sqlite3.connect(str(path))
-    cases = load_cases(conn)
-    print(f"Database: {path}")
-    print(f"Cases:    {len(cases)}")
+    with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as conn:
+        cases = load_cases(conn)
+        print(f"Database: {path}")
+        print(f"Cases:    {len(cases)}")
 
-    analyze_possession_contact(cases, conn)
-    analyze_platforms(cases)
-    analyze_hands_on_platforms(cases)
-    analyze_investigation_outcome(cases, conn)
-    analyze_geo_gaps(cases)
-    analyze_complexity_eras(cases, conn)
-    analyze_victim_age_eras(cases, conn)
-    analyze_perpetrator_age_eras(cases, conn)
-    print_what_db_supports()
-    conn.close()
+        analyze_possession_contact(cases, conn)
+        analyze_platforms(cases)
+        analyze_hands_on_platforms(cases)
+        analyze_investigation_outcome(cases, conn)
+        analyze_geo_gaps(cases)
+        analyze_complexity_eras(cases, conn)
+        analyze_victim_age_eras(cases, conn)
+        analyze_perpetrator_age_eras(cases, conn)
+        print_what_db_supports()
     return 0
 
 
