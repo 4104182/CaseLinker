@@ -160,10 +160,9 @@ def _majority(values: List[str]) -> Optional[str]:
 
     c = Counter(values)
     top, count = c.most_common(1)[0]
-    if len(c) > 1 and count == 1:
-        # single vote each side — ambiguous
-        if c.most_common(2)[1][1] == count:
-            return None
+    if len(c) > 1 and c.most_common(2)[1][1] == count:
+        # tied vote — ambiguous
+        return None
     return top
 
 
@@ -265,8 +264,12 @@ def extract_victim_gender(
 
     Never uses doc-wide scan; never parses victim names.
     """
-    text = (case_text or "").strip()
-    ages = sorted(set(int(a) for a in kept_victim_ages if 1 <= int(a) <= 17))
+    if not isinstance(case_text, str):
+        return None
+    text = case_text.strip()
+    ages = sorted(
+        {int(a) for a in kept_victim_ages if not isinstance(a, bool) and 1 <= int(a) <= 17}
+    )
     if not text or not ages:
         return None
 
@@ -293,7 +296,9 @@ def extract_perpetrator_gender(
 
     Rejects investigator/agent/prosecutor/decoy windows. No name inference.
     """
-    text = (case_text or "").strip()
+    if not isinstance(case_text, str):
+        return None
+    text = case_text.strip()
     if not text:
         return None
 
