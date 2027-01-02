@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import sys
@@ -773,18 +774,32 @@ def select_key_entry_targets(
     return chosen
 
 
+def _require_nonneg_finite(value: float, name: str) -> float:
+    if isinstance(value, bool):
+        raise ValueError(f"{name} must be a finite non-negative number, got {value!r}")
+    out = float(value)
+    if not math.isfinite(out) or out < 0.0:
+        raise ValueError(f"{name} must be a finite non-negative number, got {value!r}")
+    return out
+
+
 class SpendCap:
     """Dollar cap for one paid run. A purchase that would exceed it is refused."""
 
     def __init__(self, max_spend: float) -> None:
-        self.max_spend = float(max_spend)
+        self.max_spend = _require_nonneg_finite(max_spend, "max_spend")
         self.spent = 0.0
 
     def allows(self, estimate: float) -> bool:
-        return self.spent + float(estimate) <= self.max_spend + 1e-9
+        try:
+            est = _require_nonneg_finite(estimate, "estimate")
+        except (TypeError, ValueError):
+            return False
+        return self.spent + est <= self.max_spend + 1e-9
 
     def commit(self, amount: float) -> None:
-        self.spent = round(self.spent + float(amount), 2)
+        val = _require_nonneg_finite(amount, "amount")
+        self.spent = round(self.spent + val, 2)
 
 
 def fetch_case_records(
