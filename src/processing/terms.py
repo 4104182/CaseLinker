@@ -30,12 +30,16 @@ WORDINGS = tuple(_WORDINGS.groupindex)
 
 def csam(text: str) -> str:
     """The text with CSAM for "child pornography" and "child porn"."""
+    if not isinstance(text, str):
+        return ""
     return _CSAM.sub("CSAM", text)
 
 
 def wording(text: str) -> Dict[str, int]:
     """How many times the text uses each way of naming the material. Names it does not use are left out."""
+    if not isinstance(text, str) or not text:
+        return {}
     counts: Dict[str, int] = {}
-    for found in _WORDINGS.finditer(text or ""):
+    for found in _WORDINGS.finditer(text):
         counts[found.lastgroup] = counts.get(found.lastgroup, 0) + 1
     return counts
