@@ -153,8 +153,25 @@ def settle(record: Dict[str, Any], facts: Sequence[Fact]) -> Dict[str, Any]:
 
 def states(case: Dict[str, Any]) -> List[str]:
     """The state each federal district of a stored case lies in."""
-    legal = (case.get("extracted_features") or {}).get("legal_context") or {}
-    return sorted({name if name == "District of Columbia" else name.partition("District of ")[2] for name in legal.get("federal_districts") or ()} - {""})
+    if not isinstance(case, dict):
+        return []
+    features = case.get("extracted_features")
+    if not isinstance(features, dict):
+        return []
+    legal = features.get("legal_context")
+    if not isinstance(legal, dict):
+        return []
+    districts = legal.get("federal_districts")
+    if not isinstance(districts, (list, tuple, set)):
+        return []
+    found = set()
+    for name in districts:
+        if not isinstance(name, str):
+            continue
+        state = name if name == "District of Columbia" else name.partition("District of ")[2]
+        if state:
+            found.add(state)
+    return sorted(found)
 
 
 def _wording(record: Dict[str, Any]) -> Dict[str, Dict[str, int]]:
