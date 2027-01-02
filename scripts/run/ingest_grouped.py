@@ -33,9 +33,22 @@ def _bootstrap_paths(repo_root: Path) -> None:
             sys.path.insert(0, s)
 
 
+def _env_group_size(default: int = 1) -> int:
+    raw = os.environ.get("INGEST_GROUP_SIZE", "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        return default
+    return value if value >= 1 else default
+
+
 def _groups(pdfs: list, size: int) -> list:
     """Press releases ``size`` at a time. Then every PDF of another kind in one group: a court case is
     several PDFs, and it is linked to the releases stored before it."""
+    if isinstance(size, bool) or not isinstance(size, int) or size < 1:
+        raise ValueError(f"group size must be a positive integer, got {size!r}")
     from caselinker.processing.document_kinds import PRESS_RELEASE, kind_of_pdf
 
     kinds: dict = {}
@@ -59,7 +72,7 @@ def main() -> int:
     parser.add_argument(
         "--group-size",
         type=int,
-        default=int(os.environ.get("INGEST_GROUP_SIZE", "1")),
+        default=_env_group_size(),
         help="press PDFs per run_pipeline call (default 1 = one-by-one, models stay warm); court PDFs always go together, last",
     )
     parser.add_argument(
