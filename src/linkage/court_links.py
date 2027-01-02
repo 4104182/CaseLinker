@@ -106,7 +106,7 @@ def _names_in(line: str) -> Set[str]:
 
 def opened(record: Dict[str, Any]) -> Optional[int]:
     """The year in the case number a filing prints first, the earliest when the filings print several."""
-    return min(filter(None, (case_year(filing["pages"][0]["text"]) for filing in record["filings"])), default=None)
+    return min(filter(None, (case_year(filing["pages"][0]["text"]) for filing in record["filings"] if filing.get("pages"))), default=None)
 
 
 def case_year(text: str) -> Optional[int]:
@@ -119,7 +119,7 @@ def too_old(released: Any, year: Optional[int]) -> bool:
     """Whether a release came out before the year in front of the case. An arrest can be news a year before the
     federal case number."""
     written = str(released or "")[:4]
-    return bool(year and written.isdigit() and int(written) < year - 1)
+    return bool(isinstance(year, int) and not isinstance(year, bool) and len(written) == 4 and written.isascii() and written.isdigit() and int(written) < year - 1)
 
 
 def _state(district: str) -> str:
