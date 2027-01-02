@@ -137,10 +137,35 @@ async def search_doj_press_releases(
     }
 
 
+def _cl_page_url(raw: Any) -> str | None:
+    if not isinstance(raw, str):
+        return None
+    val = raw.strip()
+    if not val:
+        return None
+    low = val.lower()
+    if low.startswith(("http://", "https://")):
+        return val
+    if val.startswith("//"):
+        return None
+    # Reject other explicit URI schemes (e.g. javascript:, data:)
+    head = val.split("/", 1)[0]
+    if ":" in head:
+        return None
+    return f"https://www.courtlistener.com/{val.lstrip('/')}"
+
+
+def _cl_storage_url(filepath_local: Any) -> str | None:
+    if not isinstance(filepath_local, str):
+        return None
+    rel = filepath_local.strip().lstrip("/")
+    if not rel:
+        return None
+    return f"{COURTLISTENER_STORAGE}/{rel}"
+
+
 def _normalize_cl_result(item: dict[str, Any], *, search_type: str) -> dict[str, Any]:
-    abs_url = item.get("docket_absolute_url") or item.get("absolute_url") or ""
-    if abs_url and not str(abs_url).startswith("http"):
-        abs_url = f"https://www.courtlistener.com{abs_url}"
+    abs_url = _cl_page_url(item.get("docket_absolute_url") or item.get("absolute_url")) or ""
 
     nested = item.get("recap_documents") or []
     free_nested: list[dict[str, Any]] = []
@@ -155,16 +180,8 @@ def _normalize_cl_result(item: dict[str, Any], *, search_type: str) -> dict[str,
                 "description": doc.get("description") or doc.get("short_description"),
                 "is_available": available,
                 "filepath_local": doc.get("filepath_local"),
-                "download_url": (
-                    f"{COURTLISTENER_STORAGE}/{doc['filepath_local']}"
-                    if doc.get("filepath_local")
-                    else None
-                ),
-                "page_url": (
-                    f"https://www.courtlistener.com{doc['absolute_url']}"
-                    if doc.get("absolute_url") and not str(doc["absolute_url"]).startswith("http")
-                    else doc.get("absolute_url")
-                ),
+                "download_url": _cl_storage_url(doc.get("filepath_local")),
+                "page_url": _cl_page_url(doc.get("absolute_url")),
             }
         )
 
@@ -184,8 +201,8 @@ def _normalize_cl_result(item: dict[str, Any], *, search_type: str) -> dict[str,
         "is_available": item.get("is_available"),
         "filepath_local": item.get("filepath_local"),
         "download_url": (
-            f"{COURTLISTENER_STORAGE}/{item['filepath_local']}"
-            if item.get("filepath_local") and item.get("is_available")
+            _cl_storage_url(item.get("filepath_local"))
+            if item.get("is_available")
             else None
         ),
         "absolute_url": abs_url,
