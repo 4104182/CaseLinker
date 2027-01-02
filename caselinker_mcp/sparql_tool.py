@@ -17,6 +17,7 @@ and SERVICE rejected via ``prepare_sparql_query``. Default outer LIMIT 1000
 
 from __future__ import annotations
 
+import math
 import os
 from pathlib import Path
 from typing import Any
@@ -52,10 +53,14 @@ _NQ_SOFT_MAX_BYTES = int(os.getenv("CASELINKER_NQ_SOFT_MAX_BYTES", str(250 * 102
 
 
 def clamp_timeout_s(timeout_s: float) -> float:
+    if isinstance(timeout_s, bool):
+        return _DEFAULT_TIMEOUT_S
     try:
         value = float(timeout_s)
     except (TypeError, ValueError):
-        value = _DEFAULT_TIMEOUT_S
+        return _DEFAULT_TIMEOUT_S
+    if not math.isfinite(value):
+        return _DEFAULT_TIMEOUT_S
     return max(_MIN_TIMEOUT_S, min(_MAX_TIMEOUT_S, value))
 
 
