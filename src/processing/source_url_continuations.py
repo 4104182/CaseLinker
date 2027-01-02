@@ -24,6 +24,8 @@ _BOILERPLATE_START_RE = re.compile(
 
 def normalize_spaced_url_path_line(nxt: str) -> Optional[str]:
     """If *nxt* looks like a spaced path fragment, return literal segment."""
+    if not isinstance(nxt, str):
+        return None
     nxt = nxt.strip()
     if not nxt or _URL_FRAGMENT_RE.match(nxt):
         return None
@@ -46,6 +48,8 @@ def normalize_spaced_url_path_line(nxt: str) -> Optional[str]:
 def _spaced_literal_append_piece(
     url_so_far: str, nxt: str, continuing_spaced_chain: bool
 ) -> Optional[str]:
+    if not isinstance(url_so_far, str):
+        return None
     seg = normalize_spaced_url_path_line(nxt)
     if seg is None:
         return None
@@ -67,6 +71,8 @@ def consume_same_line_slug_after_url(url: str, trailing_after_url: str) -> Tuple
     at the first space, so callers must pass text after that match here.
     Returns ``(updated_url, spaced_slug_segment_count)`` — 0 or 1.
     """
+    if not isinstance(url, str) or not isinstance(trailing_after_url, str):
+        return url, 0
     rest = trailing_after_url.strip()
     if not rest:
         return url, 0
@@ -85,6 +91,13 @@ def try_append_source_url_continuation(
     If *nxt* continues *url_so_far*, return ``(fragment_to_append, is_spaced_slug)``.
     *spaced_slug_segments* is how many spaced continuation lines were appended (max 2).
     """
+    if (
+        not isinstance(url_so_far, str)
+        or not isinstance(nxt, str)
+        or isinstance(spaced_slug_segments, bool)
+        or not isinstance(spaced_slug_segments, int)
+    ):
+        return None
     if _URL_FRAGMENT_RE.match(nxt):
         return (nxt, False)
     if spaced_slug_segments >= 2:
