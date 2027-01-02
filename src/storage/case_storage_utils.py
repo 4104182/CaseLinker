@@ -84,12 +84,12 @@ def investigation_types_for_case(case: Dict[str, Any]) -> List[str]:
     """
     types = case.get("investigation_types")
     if isinstance(types, list):
-        out = [str(t).strip().lower() for t in types if t is not None and str(t).strip()]
+        out = [t.strip().lower() for t in types if isinstance(t, str) and t.strip()]
         if out:
             return out
     t = case.get("investigation_type")
-    if t is not None and str(t).strip():
-        return [str(t).strip().lower()]
+    if isinstance(t, str) and t.strip():
+        return [t.strip().lower()]
     return []
 
 
@@ -159,7 +159,8 @@ def hydrate_case_text_from_raw_data(case_dict: Dict[str, Any]) -> None:
     Call when raw_data was loaded from DB (e.g. get_case or get_all_cases with
     include_raw_data=True). Do not call when raw_data was stripped for slim API responses.
     """
-    if case_dict.get("case_text"):
+    existing = case_dict.get("case_text")
+    if isinstance(existing, str) and existing.strip():
         return
     rd = case_dict.get("raw_data")
     if isinstance(rd, str):
@@ -168,6 +169,6 @@ def hydrate_case_text_from_raw_data(case_dict: Dict[str, Any]) -> None:
         except (json.JSONDecodeError, TypeError, ValueError):
             rd = None
     if isinstance(rd, dict):
-        ct = rd.get("case_text") or ""
-        if ct:
+        ct = rd.get("case_text")
+        if isinstance(ct, str) and ct.strip():
             case_dict["case_text"] = ct
