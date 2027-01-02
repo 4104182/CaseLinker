@@ -212,7 +212,7 @@ def _scalar_to_str(val: Any) -> Optional[str]:
                 return str(v).strip()
         try:
             return json.dumps(val, sort_keys=True, default=str, allow_nan=False)[:160]
-        except TypeError:
+        except (TypeError, ValueError):
             s = str(val).strip()
             return s if s else None
     s = str(val).strip()
