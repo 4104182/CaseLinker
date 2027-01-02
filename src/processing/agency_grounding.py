@@ -135,28 +135,39 @@ def require_agency_registry(reg_dir: Path | None = None) -> dict:
         meta = json.loads(man.read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
     except (json.JSONDecodeError, ValueError) as exc:
         raise AgencyRegistryError(f"Invalid agency MANIFEST: {exc}") from exc
-    files = meta.get("files") or {}
-    if not files:
-        raise AgencyRegistryError("Agency MANIFEST has no files entries.")
+    if not isinstance(meta, dict):
+        raise AgencyRegistryError("Invalid agency MANIFEST: root must be a JSON object.")
+    files = meta.get("files")
+    if not isinstance(files, dict) or not files:
+        raise AgencyRegistryError("Agency MANIFEST has no valid files mapping.")
     for name, info in files.items():
         if info is None:
             continue
+        if not isinstance(info, dict):
+            raise AgencyRegistryError(
+                f"Invalid agency MANIFEST entry for {name!r}: expected an object."
+            )
         path = d / name
         if not path.is_file():
             raise AgencyRegistryError(f"Pinned agency registry file missing: {path}")
-        expected = (info or {}).get("sha256")
+        expected = info.get("sha256")
         if expected:
             got = _sha256_file(path)
             if got != expected:
                 raise AgencyRegistryError(
                     f"Checksum mismatch for {path.name}: expected {expected}, got {got}"
                 )
-        expected_bytes = (info or {}).get("bytes")
-        if expected_bytes is not None and path.stat().st_size != expected_bytes:
-            raise AgencyRegistryError(
-                f"Byte-size mismatch for {path.name}: "
-                f"expected {expected_bytes}, got {path.stat().st_size}"
-            )
+        expected_bytes = info.get("bytes")
+        if expected_bytes is not None:
+            if not isinstance(expected_bytes, int) or isinstance(expected_bytes, bool):
+                raise AgencyRegistryError(
+                    f"Invalid byte-size entry for {path.name}: expected an integer."
+                )
+            if path.stat().st_size != expected_bytes:
+                raise AgencyRegistryError(
+                    f"Byte-size mismatch for {path.name}: "
+                    f"expected {expected_bytes}, got {path.stat().st_size}"
+                )
     return meta
 
 
