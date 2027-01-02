@@ -73,6 +73,8 @@ Mention = Tuple[int, int, str]
 
 
 def _is_sentence_boundary(text: str, i: int) -> bool:
+    if not isinstance(text, str) or i < 0 or i >= len(text):
+        return False
     if text[i] not in ".!?":
         return False
     if i + 1 < len(text) and text[i + 1] not in " \n\t\"'”’":
@@ -101,6 +103,9 @@ def _window_start(text: str, pos: int, max_chars: int = 320, max_bounds: int = 2
 
 
 def _sentence_bounds(text: str, pos: int) -> Tuple[int, int]:
+    if not text:
+        return 0, 0
+    pos = max(0, min(pos, len(text) - 1))
     start = 0
     for i, ch in enumerate(text[:pos]):
         if ch in ".!?" and _is_sentence_boundary(text, i):
@@ -117,8 +122,8 @@ def _sentence_bounds(text: str, pos: int) -> Tuple[int, int]:
 
 def _blank_footers(text: str, patterns: Sequence[re.Pattern]) -> str:
     """Replace agency social-footer matches with spaces, keeping character offsets."""
-    if not text or not patterns:
-        return text or ""
+    if not isinstance(text, str) or not text or not patterns:
+        return text if isinstance(text, str) else ""
     mask = bytearray(len(text))
     for rx in patterns:
         for match in rx.finditer(text):
