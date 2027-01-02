@@ -20,11 +20,16 @@ import os
 import sqlite3
 import subprocess
 import sys
+from contextlib import closing
 from pathlib import Path
 
 
 def _reject_json_constant(value: str) -> None:
     raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+def _connect_ro(path: Path) -> sqlite3.Connection:
+    return sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -61,7 +66,7 @@ def refresh_platform_affordance_evidence(root: Path | None = None) -> dict:
     if not database.is_file():
         raise FileNotFoundError(database)
     meta = json.loads(evidence.read_text(encoding="utf-8"), parse_constant=_reject_json_constant).get("_meta") or {}
-    with sqlite3.connect(f"file:{database}?mode=ro", uri=True) as conn:
+    with closing(_connect_ro(database)) as conn:
         live = read_live_identity(conn, root)
     decision = rebuild_decision(meta, live)
     rebuilt = False
@@ -72,7 +77,7 @@ def refresh_platform_affordance_evidence(root: Path | None = None) -> dict:
             raise RuntimeError(f"evidence builder exited {completed.returncode}")
         rebuilt = True
         meta = json.loads(evidence.read_text(encoding="utf-8"), parse_constant=_reject_json_constant).get("_meta") or {}
-        with sqlite3.connect(f"file:{database}?mode=ro", uri=True) as conn:
+        with closing(_connect_ro(database)) as conn:
             live = read_live_identity(conn, root)
     freshness = snapshot_freshness(meta, live)
     return {"decision": decision, "rebuilt": rebuilt, "freshness": freshness}
@@ -96,7 +101,7 @@ def main(argv: list[str] | None = None) -> int:
     if not DB.is_file():
         print("caselinker.db is absent; corpus identity was not compared", file=sys.stderr)
         return 1 if args.strict else 0
-    with sqlite3.connect(f"file:{DB}?mode=ro", uri=True) as conn:
+    with closing(_connect_ro(DB)) as conn:
         live = read_live_identity(conn, ROOT)
     decision = rebuild_decision(meta, live)
     print(f"decision={decision} live_cases={None if live is None else live.get('case_count')}")
