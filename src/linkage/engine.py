@@ -709,7 +709,7 @@ def _failure_proxy(index: Index, weights, link_at: float, possible_at: float) ->
 def load_records_with_text(db_path: Path) -> List[Record]:
     """Read-only load. Docket and district are taken from the text, which is then dropped."""
     import sqlite3
-    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"{Path(db_path).resolve().as_uri()}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     try:
         rows = conn.execute(

@@ -234,7 +234,7 @@ def _corpus_hits(url: str, text: str, corpus_db: Optional[str]) -> bool:
 
     key = article_url_key(url)
     digest = fingerprint_case_text(text) if text else ""
-    conn = sqlite3.connect(f"file:{corpus_db}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"{Path(corpus_db).resolve().as_uri()}?mode=ro", uri=True)
     try:
         if key:
             for (raw,) in conn.execute("select source_url from cases where source_url is not null"):

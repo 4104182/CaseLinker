@@ -1020,12 +1020,15 @@ def ground_case_locations(
 
 
 def load_corpus_locations(db_path: Path) -> list[dict]:
-    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    conn = sqlite3.connect(f"{Path(db_path).resolve().as_uri()}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
-    rows = conn.execute(
-        "SELECT id, source, extracted_features, raw_data FROM cases "
-        "WHERE extracted_features IS NOT NULL"
-    ).fetchall()
+    try:
+        rows = conn.execute(
+            "SELECT id, source, extracted_features, raw_data FROM cases "
+            "WHERE extracted_features IS NOT NULL"
+        ).fetchall()
+    finally:
+        conn.close()
     out = []
     for r in rows:
         try:

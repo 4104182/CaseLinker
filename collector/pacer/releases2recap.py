@@ -143,7 +143,7 @@ def main(argv: Any = None) -> int:
         if args.complete:
             complete(client, args.out)
         else:
-            with closing(sqlite3.connect(f"file:{args.db.resolve()}?mode=ro", uri=True)) as db:
+            with closing(sqlite3.connect(f"{args.db.resolve().as_uri()}?mode=ro", uri=True)) as db:
                 index = release_index(iter_releases(db.cursor(), "sqlite"))
             sweep(client, index, args.out, cases=args.cases, filed_after=args.filed_after)
     except RecapLimitReached as exc:
