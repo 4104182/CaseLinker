@@ -242,11 +242,12 @@ def load_corpus(chunks, db_path: Path) -> dict[str, int]:
         db_path.unlink()
     CaseStorage(str(db_path))
     conn = sqlite3.connect(db_path)
-    present = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     columns: dict[str, list[str]] = {}
     counts: dict[str, int] = {}
     parser = CorpusParser()
+    failed = False
     try:
+        present = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
         for chunk in chunks:
             text = chunk.decode("utf-8") if isinstance(chunk, bytes) else chunk
             for table, row in parser.feed(text):
@@ -259,13 +260,17 @@ def load_corpus(chunks, db_path: Path) -> dict[str, int]:
         parser.finish()
         sync_sqlite_sequence(conn)
         conn.commit()
-    except Exception:
-        conn.rollback()
-        conn.close()
-        if db_path.exists():
-            db_path.unlink()
+    except BaseException:
+        failed = True
+        try:
+            conn.rollback()
+        except Exception:
+            pass
         raise
-    conn.close()
+    finally:
+        conn.close()
+        if failed and db_path.exists():
+            db_path.unlink()
     return counts
 
 
