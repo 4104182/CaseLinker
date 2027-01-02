@@ -885,6 +885,19 @@ def prior_span_supports(span: str) -> bool:
     return any(rx.fullmatch(span) for rx in _PRIOR_SPAN_RES)
 
 
+def _parse_batch_year(batch_year) -> Optional[int]:
+    if isinstance(batch_year, bool) or batch_year is None:
+        return None
+    if isinstance(batch_year, int):
+        return batch_year if batch_year > 0 else None
+    if isinstance(batch_year, str):
+        s = batch_year.strip()
+        if s.isascii() and s.isdigit():
+            val = int(s)
+            return val if val > 0 else None
+    return None
+
+
 def _prior_matches(text: str, batch_year) -> List[Tuple[int, int, str, str]]:
     """(start, end, kind, why_not) per phrase, longest first where two overlap.
 
@@ -902,11 +915,12 @@ def _prior_matches(text: str, batch_year) -> List[Tuple[int, int, str, str]]:
             k = kind or ("registered_offender" if "register" in m.group(0).lower() else "prior_conviction")
             why = _ai.prior_match_excluded(text, m.start())
             found.append((m.start(), m.end(), k, why))
+    parsed_batch_year = _parse_batch_year(batch_year)
     for m in _ai.DATED_CONVICTION_RE.finditer(text):
         year = int(m.group(1))
-        if not batch_year:
+        if parsed_batch_year is None:
             continue
-        found.append((m.start(), m.end(), "prior_conviction", "" if year <= int(batch_year) - 2 else "this_case_year"))
+        found.append((m.start(), m.end(), "prior_conviction", "" if year <= parsed_batch_year - 2 else "this_case_year"))
     found.sort(key=lambda f: (f[0], -(f[1] - f[0])))
     kept: List[Tuple[int, int, str, str]] = []
     for f in found:
@@ -961,7 +975,8 @@ def prior_history_assertions(text: str, batch_year=None, persons=None) -> List[D
             y = _YEAR_RE.search(after) or _YEAR_RE.search(text[max(ss, s - 30): s])
             if y and kind == "registered_offender" and not re.search(r"convict", after, re.IGNORECASE):
                 y = None
-            if y and batch_year and int(y.group(1)) <= int(batch_year) - 1:
+            parsed_batch_year = _parse_batch_year(batch_year)
+            if y and parsed_batch_year is not None and int(y.group(1)) <= parsed_batch_year - 1:
                 year = int(y.group(1))
         sex = kind == "registered_offender" or bool(_SEX_OFFENSE_RE.search(clause))
         out.append(_raw("prior_history", "not_prior" if why else kind, "not_prior" if why else kind, s, e, 0.85,
