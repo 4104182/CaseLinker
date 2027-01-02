@@ -54,12 +54,17 @@ def load_victim_age_overrides(reload: bool = False) -> Dict[Tuple[str, int], str
             raise ValueError(f"{path}[{i}]: expected object")
         cid = row.get("case_id")
         age = row.get("age")
-        decision = (row.get("decision") or "").strip().lower()
+        raw_decision = row.get("decision")
         if not cid or age is None:
             raise ValueError(f"{path}[{i}]: need case_id and age")
+        if isinstance(age, bool) or not isinstance(age, int):
+            raise ValueError(f"{path}[{i}]: age must be an integer")
+        if not isinstance(raw_decision, str):
+            raise ValueError(f"{path}[{i}]: decision must be keep or drop")
+        decision = raw_decision.strip().lower()
         if decision not in ("keep", "drop"):
             raise ValueError(f"{path}[{i}]: decision must be keep or drop")
-        out[(str(cid), int(age))] = decision
+        out[(str(cid), age)] = decision
 
     _cache = out
     return out
