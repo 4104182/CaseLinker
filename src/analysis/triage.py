@@ -47,7 +47,9 @@ def parse_live_case_input(raw: str) -> List[Dict[str, Any]]:
     If no Case headers, treat the whole string as case 1.
     Mirrors visualization/triage.html parseLiveCaseBatch.
     """
-    text = (raw or "").replace("\r\n", "\n")
+    if not isinstance(raw, str):
+        return []
+    text = raw.replace("\r\n", "\n")
     if not text.strip():
         return []
 
@@ -64,7 +66,8 @@ def parse_live_case_input(raw: str) -> List[Dict[str, Any]]:
     for i, (_start, header_end, n) in enumerate(matches):
         slice_end = matches[i + 1][0] if i + 1 < len(matches) else len(text)
         body = text[header_end:slice_end].strip()
-        out.append({"case_number": n, "text": body})
+        if body:
+            out.append({"case_number": n, "text": body})
     return out
 
 
