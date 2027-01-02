@@ -156,12 +156,17 @@ def _text_signals(text: str) -> List[str]:
     return [name for name, pat in TEXT_PATTERNS if pat.search(text)]
 
 
+_FEDERAL_AGENCY_REGEXES: Tuple[Tuple[str, re.Pattern[str]], ...] = tuple(
+    (pat, re.compile(rf"\b{re.escape(pat)}\b")) for pat in FEDERAL_AGENCY_PATTERNS
+)
+
+
 def _agency_signals(blob: str) -> List[str]:
     if not blob:
         return []
     hits = []
-    for pat in FEDERAL_AGENCY_PATTERNS:
-        if pat in blob:
+    for pat, rx in _FEDERAL_AGENCY_REGEXES:
+        if rx.search(blob):
             hits.append(f"agency:{pat}")
     return hits
 
