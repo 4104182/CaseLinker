@@ -43,7 +43,14 @@ def gate_assertion(text: str, a: Dict) -> Dict:
     ok, reason = False, "bad_offsets"
     field = a.get("field")
 
-    if s is not None and e is not None and 0 <= s < e <= len(text):
+    if (
+        isinstance(text, str)
+        and isinstance(s, int)
+        and not isinstance(s, bool)
+        and isinstance(e, int)
+        and not isinstance(e, bool)
+        and 0 <= s < e <= len(text)
+    ):
         if field == "age":
             ok, reason = sg.age_support(text, s, e, a.get("value"))
             if not ok and e - s > 3:
